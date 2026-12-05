@@ -1,0 +1,79 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="theme-color" content="#000">
+<link rel="stylesheet" href="css/style.css"><script src="config.js"></script><script src="js/core.js"></script>
+<title>Signal lumineux</title>
+<style>
+body{background:#000}
+#lamp{position:fixed;inset:0;background:#000;transition:background .03s}
+#lamp.on{background:#fff8e6;box-shadow:inset 0 0 200px #ffcf6e}
+#ui{position:fixed;left:0;right:0;bottom:0;padding:16px;background:linear-gradient(transparent,rgba(0,0,0,.92) 30%);z-index:2}
+#intro{position:relative;z-index:3}
+.lbl{display:flex;justify-content:space-between;font-size:.9rem;color:var(--mut)}
+input[type=range]{width:100%}
+#cnt{position:fixed;top:12px;left:12px;color:#444;font:600 .85rem ui-monospace,monospace;z-index:2}
+</style></head>
+<body class="mobile">
+<div id="lamp"></div>
+<div id="cnt"></div>
+<main class="card" id="intro">
+  <div class="kicker">⛰ Équipe Sommet · Énigme 1</div>
+  <h1>🔦 La lampe du refuge</h1>
+  <p>Chaque nuit de tempête, le Professeur envoyait un signal depuis la fenêtre de sa chambre. Ce signal a été enregistré.</p>
+  <p class="muted">Conseil : éteignez la lumière de la pièce.</p>
+  <button class="btn" id="start">▶ Rejouer le signal</button>
+</main>
+<div id="ui" class="hidden">
+  <div class="lbl"><span>Vitesse</span><span id="spd"></span></div>
+  <input type="range" id="speed" min="140" max="600" step="20">
+  <div class="row">
+    <button class="btn sec" id="snd">🔇 Son : non</button>
+    <button class="btn sec" id="stop">⏹ Arrêter</button>
+  </div>
+</div>
+<script>
+const C = W.C, lamp = W.$('#lamp');
+let unit = C.morse.uniteMs || 260, sound = false, run = 0, wake = null, loops = 0;
+const sp = W.$('#speed'); sp.value = 740 - unit; // gauche = lent
+const upd = () => { unit = 740 - (+sp.value); W.$('#spd').textContent = unit + ' ms'; }; sp.oninput = upd; upd();
+
+function seq(msg) {             // [on(bool), durée en unités]
+  const out = [];
+  msg.toUpperCase().split(' ').forEach((word, wi) => {
+    if (wi) out.push([0, 7]);
+    [...word].forEach((ch, ci) => {
+      const code = W.MORSE[ch]; if (!code) return;
+      if (ci) out.push([0, 3]);
+      [...code].forEach((s, si) => { if (si) out.push([0, 1]); out.push([1, s === '.' ? 1 : 3]); });
+    });
+  });
+  return out;
+}
+const S = seq(C.morse.message);
+let osc = null;
+function light(on) {
+  lamp.classList.toggle('on', on);
+  if (sound) {
+    if (on && !osc) { const a = W.audio(); osc = a.createOscillator(); const g = a.createGain(); g.gain.value = .15; osc.frequency.value = 620; osc.connect(g).connect(a.destination); osc.start(); }
+    if (!on && osc) { osc.stop(); osc = null; }
+  }
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function play(myRun) {
+  while (myRun === run) {
+    loops++; W.$('#cnt').textContent = 'TRANSMISSION ' + loops;
+    await sleep(2500);                               // silence de début
+    for (const [on, u] of S) { if (myRun !== run) return; light(!!on); await sleep(u * unit); }
+    light(false); W.$('#cnt').textContent = 'FIN · ' + loops;
+    await sleep(3500);                               // pause entre deux répétitions
+  }
+}
+async function start() {
+  W.$('#intro').classList.add('hidden'); W.$('#ui').classList.remove('hidden');
+  try { await document.documentElement.requestFullscreen(); } catch (e) {}
+  try { wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+  run++; play(run);
+}
+W.$('#start').onclick = start;
+W.$('#stop').onclick = () => { run++; light(false); W.$('#ui').classList.add('hidden'); W.$('#intro').classList.remove('hidden'); try{document.exitFullscreen()}catch(e){} };
+W.$('#snd').onclick = e => { sound = !sound; W.audio(); e.target.textContent = sound ? '🔊 Son : oui' : '🔇 Son : non'; if (!sound && osc) { osc.stop(); osc = null; } };
+</script>
+</body></html>

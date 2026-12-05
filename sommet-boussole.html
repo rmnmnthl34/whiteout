@@ -1,0 +1,91 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="theme-color" content="#07111c">
+<link rel="stylesheet" href="css/style.css"><script src="config.js"></script><script src="js/core.js"></script>
+<title>Boussole du Professeur</title>
+<style>
+#dial{position:relative;width:min(78vw,320px);aspect-ratio:1;margin:14px auto;border-radius:50%;
+background:radial-gradient(circle,#0e2132 55%,#173149 56%,#0b1a28 70%);border:3px solid var(--line);box-shadow:0 0 40px rgba(159,216,255,.15)}
+#rose{position:absolute;inset:0;transition:transform .15s linear}
+#rose span{position:absolute;left:50%;top:50%;font-weight:800;color:var(--mut)}
+#needle{position:absolute;left:50%;top:6%;width:4px;height:44%;margin-left:-2px;background:linear-gradient(var(--ko),#7a1d20);border-radius:4px}
+#hd{font:800 3rem ui-monospace,monospace;text-align:center}
+#lock{height:14px;border-radius:7px;background:#06121d;border:1px solid var(--line);overflow:hidden}
+#lock i{display:block;height:100%;width:0;background:var(--ok);transition:width .2s}
+</style></head>
+<body class="mobile">
+<main class="card">
+  <div class="kicker">⛰ Équipe Sommet · Énigme 2</div>
+  <h1>🧭 La visée du Professeur</h1>
+  <p>Chaque soir, depuis ce balcon, le Professeur pointait son instrument vers un sommet précis. Reproduisez sa visée.</p>
+  <div id="pre">
+    <p class="muted">Allez sur le balcon, tenez le téléphone <b>à plat</b>, haut de l'écran vers le sommet.</p>
+    <button class="btn" id="act">Activer la boussole</button>
+  </div>
+  <div id="live" class="hidden">
+    <div id="dial"><div id="rose"></div><div id="needle"></div></div>
+    <div id="hd">---°</div>
+    <p class="center muted" id="st">Visez… puis restez immobile.</p>
+    <div id="lock"><i></i></div>
+  </div>
+  <div id="fallback" class="hidden">
+    <p class="ko">Capteur d'orientation indisponible sur ce téléphone.</p>
+    <p class="muted">Essayez avec un autre téléphone, ou demandez au Maître du jeu.</p>
+    <input id="mj" class="input" type="password" inputmode="numeric" placeholder="Code MJ">
+    <button class="btn sec" id="mjgo">Déblocage MJ</button>
+  </div>
+  <div id="out"></div>
+</main>
+<script>
+const B = W.C.boussole;
+if (!sessionStorage.getItem('s1')) { sessionStorage.setItem('s1', 1); W.send('etape', { equipe: 'sommet', fait: 1 }); }
+const rose = W.$('#rose');
+function drawRose() {
+  rose.innerHTML = ''; const R = W.$('#dial').clientWidth * 0.40;
+  ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'].forEach((t, i) => {
+    const s = document.createElement('span'); s.textContent = t;
+    s.style.transform = `translate(-50%,-50%) rotate(${i * 45}deg) translateY(-${R}px)`;
+    if (t === 'N') s.style.color = 'var(--ko)'; rose.appendChild(s);
+  });
+}
+let solved = false, got = false, okSince = 0, smooth = null;
+function done(fresh) {
+  solved = true;
+  const r = W.decrypt(B.reward, 'BOUSSOLE');
+  W.$('#out').innerHTML = W.rewardHTML(r);
+  ['#pre', '#live', '#fallback'].forEach(s => W.$(s).classList.add('hidden'));
+  if (fresh) { W.store.set('solved:boussole', 1); W.send('etape', { equipe: 'sommet', fait: 2 }); W.beep(880, .15); setTimeout(() => W.beep(1320, .3), 150); W.vibrate([80, 50, 200]); }
+}
+if (W.store.get('solved:boussole')) done(false);
+
+function angDiff(a, b) { let d = ((a - b) % 360 + 540) % 360 - 180; return Math.abs(d); }
+function onHeading(h) {
+  if (solved || h == null || isNaN(h)) return;
+  got = true;
+  if (smooth == null) smooth = h; else { const d = ((h - smooth + 540) % 360) - 180; smooth = (smooth + d * 0.25 + 360) % 360; }
+  rose.style.transform = `rotate(${-smooth}deg)`;
+  W.$('#hd').textContent = Math.round(smooth) + '°';
+  const near = angDiff(smooth, B.cap) <= B.tolerance;
+  const now = performance.now();
+  if (near) { if (!okSince) okSince = now; } else okSince = 0;
+  const p = okSince ? Math.min(1, (now - okSince) / (B.tenue * 1000)) : 0;
+  W.$('#lock i').style.width = (p * 100) + '%';
+  W.$('#st').textContent = near ? 'Visée en cours… ne bougez plus !' : 'Visez… puis restez immobile.';
+  if (p >= 1) done(true);
+}
+async function activate() {
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') throw 0;
+    }
+  } catch (e) { W.$('#fallback').classList.remove('hidden'); return; }
+  W.$('#pre').classList.add('hidden'); W.$('#live').classList.remove('hidden'); drawRose();
+  const iosH = e => { if (e.webkitCompassHeading != null) onHeading(e.webkitCompassHeading); };
+  const absH = e => { if (e.alpha != null && (e.absolute || e.type === 'deviceorientationabsolute')) onHeading((360 - e.alpha) % 360); };
+  window.addEventListener('deviceorientation', iosH, true);
+  if ('ondeviceorientationabsolute' in window) window.addEventListener('deviceorientationabsolute', absH, true);
+  else window.addEventListener('deviceorientation', absH, true);
+  setTimeout(() => { if (!got && !solved) W.$('#fallback').classList.remove('hidden'); }, 4000);
+}
+W.$('#act').onclick = activate;
+W.$('#mjgo').onclick = () => { if (W.mjOK(W.$('#mj').value)) done(true); else W.shake(W.$('#mj')); };
+</script>
+</body></html>

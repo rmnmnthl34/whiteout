@@ -1,0 +1,92 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="theme-color" content="#07111c">
+<link rel="stylesheet" href="css/style.css"><script src="config.js"></script><script src="js/core.js"></script>
+<title>Radio du refuge</title>
+<style>
+.radio{background:linear-gradient(180deg,#5a3b22,#3a2414);border-radius:22px;padding:16px;border:2px solid #7a5532;box-shadow:inset 0 2px 0 rgba(255,255,255,.15),0 18px 40px rgba(0,0,0,.5)}
+.screen{background:#1d2a12;border-radius:10px;padding:10px 14px;border:2px solid #0b1206;box-shadow:inset 0 0 20px rgba(0,0,0,.7)}
+.freq{font:800 2.8rem ui-monospace,Consolas,monospace;color:#b7ff6a;text-shadow:0 0 12px rgba(183,255,106,.6);text-align:center}
+.scale{position:relative;height:30px;margin-top:6px;background:repeating-linear-gradient(90deg,#b7ff6a55 0 1px,transparent 1px 10%)}
+.scale i{position:absolute;top:0;bottom:0;width:3px;background:#ff5a2a;box-shadow:0 0 8px #ff5a2a}
+.meter{display:flex;gap:3px;justify-content:center;margin:10px 0 4px}
+.meter b{width:12px;height:18px;border-radius:2px;background:#26361a}
+.meter b.on{background:#b7ff6a;box-shadow:0 0 6px #b7ff6a}
+.grill{height:46px;margin:12px 0;border-radius:10px;background:radial-gradient(#2a1a0d 30%,transparent 32%) 0 0/10px 10px,#4a2f1a}
+.knobs{display:flex;gap:10px;align-items:center}
+.knobs button{width:58px;height:58px;border-radius:50%;border:2px solid #2b1a0c;background:radial-gradient(#d7c3a0,#8a714e);font-size:1.4rem;font-weight:900;cursor:pointer}
+input[type=range]{width:100%;height:36px}
+#sub{min-height:1.5em;margin-top:10px;font-style:italic;color:var(--mut)}
+</style></head>
+<body class="mobile">
+<main class="card">
+  <div class="kicker">⛰ Équipe Sommet · Énigme 3</div>
+  <h1>📻 La radio du refuge</h1>
+  <p class="muted">Le Professeur émettait sur une fréquence de secours. Trouvez-la.</p>
+  <button class="btn" id="on">⏻ Allumer la radio</button>
+  <div class="radio hidden" id="radio">
+    <div class="screen">
+      <div class="freq"><span id="f">87.5</span> <small style="font-size:1rem">MHz</small></div>
+      <div class="scale"><i id="needle"></i></div>
+    </div>
+    <div class="meter" id="meter"></div>
+    <div class="grill"></div>
+    <input type="range" id="tune" min="875" max="1080" step="1" value="875">
+    <div class="knobs">
+      <button id="m10">«</button><button id="m1">‹</button>
+      <div style="flex:1;text-align:center" class="muted">Réglage fin</div>
+      <button id="p1">›</button><button id="p10">»</button>
+    </div>
+    <div id="sub"></div>
+  </div>
+  <div id="out"></div>
+  <button class="btn sec hidden" id="tx">📝 Afficher la transcription</button>
+</main>
+<script>
+const R = W.C.radio, target = parseFloat(atob(R.cible));
+const tune = W.$('#tune'), meter = W.$('#meter');
+for (let i = 0; i < 10; i++) meter.appendChild(document.createElement('b'));
+let nz = null, locked = null, speaking = false, loopT = null;
+function freq() { return (+tune.value / 10); }
+function update() {
+  const f = freq(), d = Math.abs(f - target);
+  W.$('#f').textContent = f.toFixed(1);
+  W.$('#needle').style.left = ((f - 87.5) / (108 - 87.5) * 100) + '%';
+  const sig = Math.max(0, 1 - d / 1.5);                 // 0..1
+  [...meter.children].forEach((b, i) => b.classList.toggle('on', i < Math.round(sig * 10)));
+  if (nz) { nz.gain.value = 0.02 + (1 - sig) * 0.30; nz.filter.value = 900 + sig * 2500; }
+  const r = d < 0.05 ? W.decrypt(R.reward, f.toFixed(1)) : null;
+  if (r) lock(r); else unlock();
+}
+function lock(r) {
+  if (locked) return; locked = r;
+  if (nz) nz.gain.value = 0.015;
+  W.$('#sub').textContent = '… signal capté …';
+  if (!W.store.get('solved:radio')) {
+    W.store.set('solved:radio', 1);
+    W.send('fragment', { n: r.n, val: r.val, tag: r.tag, equipe: 'sommet' });
+    W.send('etape', { equipe: 'sommet', fait: 3 });
+  }
+  W.$('#tx').classList.remove('hidden');
+  speakLoop();
+}
+function unlock() { if (!locked) return; locked = null; clearTimeout(loopT); speechSynthesis.cancel(); W.$('#sub').textContent = ''; }
+function speakLoop() {
+  if (!locked) return;
+  W.beep(1000, .08, .15); setTimeout(() => W.beep(1000, .08, .15), 160);
+  setTimeout(() => {
+    if (!locked) return;
+    const ok = W.say(locked.parole, { rate: .85, pitch: .8, onend: () => { loopT = setTimeout(speakLoop, 2500); } });
+    if (!ok) { W.$('#sub').textContent = locked.parole; }
+  }, 500);
+}
+function step(n) { tune.value = Math.min(1080, Math.max(875, +tune.value + n)); update(); }
+W.$('#on').onclick = () => {
+  W.$('#on').classList.add('hidden'); W.$('#radio').classList.remove('hidden');
+  nz = W.noise(0.3, 1000); update();
+  try { navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
+};
+tune.oninput = update;
+W.$('#m10').onclick = () => step(-10); W.$('#m1').onclick = () => step(-1);
+W.$('#p1').onclick = () => step(1); W.$('#p10').onclick = () => step(10);
+W.$('#tx').onclick = () => { if (locked) W.$('#out').innerHTML = W.rewardHTML(Object.assign({}, locked, { texte: locked.parole })); };
+</script>
+</body></html>

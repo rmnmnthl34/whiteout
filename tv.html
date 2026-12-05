@@ -1,0 +1,423 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="css/style.css"><script src="config.js"></script><script src="js/core.js"></script>
+<title>QG – Terminal de la balise</title>
+<style>
+html,body{height:100%;overflow:hidden;cursor:default}
+#snow{position:fixed;inset:0;z-index:0;pointer-events:none}
+#app{position:relative;z-index:1;height:100vh;display:grid;grid-template-columns:24vw 1fr 24vw;grid-template-rows:auto 1fr auto;gap:1.2vw;padding:1.4vw}
+header{grid-column:1/4;display:flex;align-items:center;gap:1.4vw}
+header h1{font-size:2.6vw;margin:0;letter-spacing:.35em;font-weight:900;text-shadow:0 0 20px rgba(159,216,255,.6)}
+header .sub{font-size:1.2vw;color:var(--mut);flex:1}
+.pnl{background:var(--panel);border:1px solid var(--line);border-radius:1vw;padding:1.2vw;backdrop-filter:blur(4px);min-height:0}
+.lbl{font-size:.85vw;letter-spacing:.25em;color:var(--acc);font-weight:800;text-transform:uppercase;margin-bottom:.6vw}
+/* gauche */
+#left{display:flex;flex-direction:column;gap:1.2vw}
+#timer{font:900 6.2vw ui-monospace,Consolas,monospace;text-align:center;line-height:1;letter-spacing:.02em}
+#timer.warn{color:var(--acc)}#timer.crit{color:var(--ko);animation:blink 1s infinite}
+#timer.over{color:var(--ko)}
+@keyframes blink{50%{opacity:.55}}
+#phase{text-align:center;color:var(--mut);font-size:1vw;margin-top:.4vw}
+.gauge{position:relative;height:2.2vw;border-radius:1.1vw;background:#06121d;border:1px solid var(--line);overflow:hidden}
+.gauge i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#9fd8ff,#ffffff 60%,#ff8a8e);transition:width 1s}
+.gauge b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1vw;color:#0b1622;mix-blend-mode:difference;filter:invert(1)}
+#log{flex:1;overflow:hidden;font-size:1vw;line-height:1.45;display:flex;flex-direction:column;gap:.35vw}
+#log div{opacity:.9;border-left:3px solid var(--line);padding-left:.6vw}
+#log div.k{border-color:var(--ko)}#log div.g{border-color:var(--ok)}#log div.a{border-color:var(--acc)}
+/* centre */
+#center{display:flex;flex-direction:column;gap:1.2vw;min-height:0}
+#frags{display:grid;grid-template-columns:repeat(4,1fr);gap:1vw}
+.fr{border-radius:.9vw;border:2px dashed var(--line);padding:1vw .6vw;text-align:center;background:rgba(6,18,29,.6);transition:all .4s}
+.fr .n{font-size:.85vw;letter-spacing:.2em;color:var(--mut)}
+.fr .v{font:900 3.6vw ui-monospace,monospace;letter-spacing:.12em;color:#2b4459}
+.fr .t{font-size:1vw;color:var(--mut);min-height:1.3em}
+.fr.got{border:2px solid var(--acc);box-shadow:0 0 30px rgba(255,179,71,.25)}
+.fr.got .v{color:var(--txt);text-shadow:0 0 14px rgba(255,255,255,.4)}
+.fr.new{animation:pop .7s}
+#note{font-size:1.2vw;line-height:1.35;padding:.8vw 1.2vw;border-radius:.8vw;background:rgba(255,179,71,.1);border:1px solid rgba(255,179,71,.45)}
+#term{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8vw;min-height:0;padding:.8vw}
+#term .lbl{font-size:1vw}
+#boxes{display:flex;gap:.7vw}
+#boxes span{width:4.2vw;height:5vw;border-radius:.6vw;border:2px solid var(--line);background:#06121d;display:flex;align-items:center;justify-content:center;font:900 3vw ui-monospace,monospace}
+#boxes span.cur{border-color:var(--ice);box-shadow:0 0 14px rgba(159,216,255,.5)}
+#boxes.bad span{border-color:var(--ko);color:var(--ko)}
+#pad{display:grid;grid-template-columns:repeat(7,4.2vw);gap:.45vw}
+#pad button{height:2.9vw;font:800 1.5vw system-ui;border-radius:.5vw;border:1px solid var(--line);background:#173149;color:var(--txt);cursor:pointer}
+#pad button:hover{background:#21456a}
+#pad .okb{grid-column:span 2;background:linear-gradient(#ffc76d,#ff9f2e);color:#2a1600}
+/* droite */
+#right{display:flex;flex-direction:column;gap:1.2vw}
+.team h3{font-size:1.5vw;margin:0 0 .6vw}
+.steps{display:flex;gap:.5vw;margin-bottom:.8vw}
+.steps div{flex:1;text-align:center;font-size:.85vw;padding:.5vw .2vw;border-radius:.5vw;background:#06121d;border:1px solid var(--line);color:var(--mut)}
+.steps div.ok{background:rgba(91,227,143,.18);border-color:var(--ok);color:var(--txt)}
+.steps div.cur{border-color:var(--acc);color:var(--txt)}
+.jk{display:flex;align-items:center;justify-content:space-between;gap:.6vw}
+.jk span{font-size:1.4vw;letter-spacing:.15em}
+.jk button{font-size:.95vw;padding:.5vw .9vw;border-radius:.5vw;border:1px solid var(--acc);background:transparent;color:var(--acc);cursor:pointer;font-weight:800}
+.jk button:disabled{opacity:.3}
+.leds{display:flex;gap:1vw;justify-content:center}
+.leds i{width:2vw;height:2vw;border-radius:50%;background:#2a1414;border:2px solid #000}
+.leds i.on{background:#3cff7a;box-shadow:0 0 14px #3cff7a}
+footer{grid-column:1/4;display:flex;justify-content:space-between;font-size:.85vw;color:var(--mut)}
+/* overlays */
+.ov{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(3,9,15,.9);padding:4vw}
+.ov .box{max-width:70vw;text-align:center}
+.ov h2{font-size:3.2vw;margin-bottom:1.5vw}
+.ov p{font-size:1.6vw;line-height:1.5}
+.ov .btn{width:auto;font-size:1.3vw;padding:1vw 2.4vw;margin:.6vw}
+#type{font-size:1.9vw;line-height:1.55;text-align:left;min-height:30vh;white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;color:#cfe9ff}
+#type::after{content:'▌';animation:blink 1s infinite}
+#flash{position:fixed;inset:0;z-index:15;pointer-events:none;opacity:0}
+#flash.k{background:radial-gradient(circle,transparent 30%,rgba(255,40,50,.6));animation:fade 1.6s}
+#flash.g{background:radial-gradient(circle,transparent 30%,rgba(60,255,120,.45));animation:fade 1.6s}
+@keyframes fade{0%{opacity:1}100%{opacity:0}}
+#win{background:radial-gradient(circle at 50% 40%,rgba(30,120,70,.92),rgba(3,9,15,.96))}
+#lose{background:radial-gradient(circle at 50% 40%,rgba(230,240,255,.95),rgba(160,180,200,.97));color:#0b1622}
+#lose h2{color:#0b1622;font-size:6vw;letter-spacing:.3em}
+.hint{font-size:2.2vw!important;color:#fff}
+#toast{position:fixed;left:50%;top:50%;transform:translateX(-50%);z-index:18;font-size:1.6vw;padding:1vw 2vw;border-radius:1vw;background:rgba(6,18,29,.95);border:2px solid var(--acc);display:none;max-width:70vw;text-align:center}
+</style></head>
+<body>
+<canvas id="snow"></canvas>
+<div id="flash"></div>
+<div id="toast"></div>
+
+<div id="app">
+  <header>
+    <h1 id="ttl">WHITEOUT</h1><div class="sub" id="sttl"></div>
+    <button class="btn sec" style="width:auto;font-size:.9vw;padding:.5vw 1vw" id="snd">🔈 Vent : off</button>
+    <i class="sync-dot"></i>
+  </header>
+
+  <section id="left">
+    <div class="pnl">
+      <div class="lbl">Avant le whiteout</div>
+      <div id="timer">60:00</div>
+      <div id="phase">En attente</div>
+    </div>
+    <div class="pnl">
+      <div class="lbl">Intensité de la tempête</div>
+      <div class="gauge"><i id="gi"></i><b id="gb">0 %</b></div>
+    </div>
+    <div class="pnl" style="flex:1;display:flex;flex-direction:column;min-height:0">
+      <div class="lbl">Journal radio</div>
+      <div id="log"></div>
+    </div>
+  </section>
+
+  <section id="center">
+    <div class="pnl">
+      <div class="lbl">Fragments du code de la balise</div>
+      <div id="frags"></div>
+    </div>
+    <div id="note" class="hidden"></div>
+    <div class="pnl" id="term">
+      <div class="lbl">Terminal de la balise · saisir le code de réactivation</div>
+      <div id="boxes"></div>
+      <div id="pad"></div>
+      <div class="muted" style="font-size:.9vw" id="termmsg">Clavier ou clic · Entrée pour valider</div>
+    </div>
+  </section>
+
+  <section id="right">
+    <div class="pnl team" id="t-glacier"></div>
+    <div class="pnl team" id="t-sommet"></div>
+    <div class="pnl">
+      <div class="lbl">Balise · modules</div>
+      <div class="leds" id="leds"><i></i><i></i><i></i></div>
+    </div>
+  </section>
+
+  <footer><span>Maj+G / Maj+S : joker · Maj+P : pause · Maj+↑↓ : ±1 min · Maj+I : intro · Maj+R : réinitialiser</span><span id="clock"></span></footer>
+</div>
+
+<!-- Écran d'accueil -->
+<div class="ov" id="ov-wait"><div class="box">
+  <div class="kicker" style="font-size:1.2vw">Escape game · <span id="nbm"></span> minutes</div>
+  <h2 style="font-size:6vw;letter-spacing:.35em;margin:.5vw 0">WHITEOUT</h2>
+  <p id="wsub" class="muted"></p>
+  <button class="btn" id="b-intro">▶ Lancer le message du Professeur</button>
+  <button class="btn sec" id="b-start">Démarrer directement le chrono</button>
+</div></div>
+
+<!-- Intro -->
+<div class="ov hidden" id="ov-intro"><div class="box" style="max-width:80vw">
+  <div class="kicker" style="font-size:1.1vw;margin-bottom:1vw">◉ Message enregistré – il y a 3 jours</div>
+  <div id="type"></div>
+  <button class="btn hidden" id="b-go">⏱ Lancer le compte à rebours</button>
+</div></div>
+
+<!-- Indice / message -->
+<div class="ov hidden" id="ov-hint"><div class="box">
+  <div class="kicker" style="font-size:1.2vw" id="hk"></div>
+  <p class="hint" id="ht"></p>
+  <p class="muted" id="hc"></p>
+  <button class="btn" onclick="closeOv('ov-hint')">Compris</button>
+</div></div>
+
+<!-- Victoire -->
+<div class="ov hidden" id="win"><div class="box">
+  <div class="kicker" style="font-size:1.3vw;color:#c8ffd9">Balise réactivée</div>
+  <h2 style="font-size:5vw">📡 SIGNAL REÇU</h2>
+  <p>« Ici secours en montagne. Signal reçu. Hélicoptère en approche du refuge. »</p>
+  <p id="wstat" style="font-size:2vw;font-weight:800"></p>
+  <button class="btn sec" onclick="closeOv('win')">Fermer</button>
+</div></div>
+
+<!-- Défaite -->
+<div class="ov hidden" id="lose"><div class="box">
+  <h2>WHITEOUT</h2>
+  <p>La tempête a englouti le refuge. Plus rien n'est visible à deux mètres…<br>Mais la balise a encore un peu de batterie.</p>
+  <button class="btn" id="b-over">Continuer en prolongation</button>
+</div></div>
+
+<script>
+const C = W.C, TOTAL = C.dureeMinutes * 60, TEAMS = ['glacier', 'sommet'];
+const INTRO = `Ici le Professeur Alpin.
+
+Si vous écoutez ce message, c'est que je n'ai pas pu redescendre.
+Une tempête majeure, un whiteout, va frapper le refuge dans moins d'une heure. Les communications sont coupées.
+
+Seule ma balise de détresse peut prévenir les secours. Par précaution, j'ai verrouillé son code et dispersé quatre fragments dans ce chalet.
+
+Équipe Glacier : commencez par mon carnet d'expédition.
+Équipe Sommet : suivez la lumière, dans ma chambre.
+
+Réunissez les quatre fragments, saisissez le code sur ce terminal… et la balise émettra.
+Bonne chance. Le froid n'attend pas.`;
+
+/* ---------------- état ---------------- */
+const fresh = () => ({ phase: 'attente', endAt: null, remaining: TOTAL, frags: {}, etapes: { glacier: 0, sommet: 0 }, jokers: { glacier: C.jokersParEquipe, sommet: C.jokersParEquipe },
+  hintIdx: {}, log: [], modules: 0, note: '', fini: null, prolong: false });
+let st = Object.assign(fresh(), W.store.get('tv') || {});
+const save = () => { W.store.set('tv', st); pubSoon(); };
+let pubT = null;
+function pubSoon() { clearTimeout(pubT); pubT = setTimeout(pub, 800); }
+function pub() { W.send('etat', { phase: st.phase, endAt: st.endAt, remaining: Math.round(rem()), paused: st.phase !== 'jeu', frags: Object.keys(st.frags).length, etapes: st.etapes, jokers: st.jokers, modules: st.modules }); }
+const rem = () => st.phase === 'jeu' ? (st.endAt - Date.now()) / 1000 : st.remaining;
+
+/* ---------------- rendu ---------------- */
+W.$('#ttl').textContent = C.titre; W.$('#sttl').textContent = C.sousTitre; W.$('#wsub').textContent = C.sousTitre; W.$('#nbm').textContent = C.dureeMinutes;
+const LEN = C.final.longueur || 8;
+let code = '';
+W.$('#boxes').innerHTML = '<span></span>'.repeat(LEN);
+W.$('#pad').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(d => `<button data-d="${d}">${d}</button>`).join('') + '<button data-d="back">⌫</button><button class="okb" data-d="ok">VALIDER</button>';
+W.$('#pad').onclick = e => { const d = e.target.dataset.d; if (d == null) return; if (d === 'back') back(); else if (d === 'ok') submit(); else typeD(d); };
+
+function renderFrags() {
+  W.$('#frags').innerHTML = [1, 2, 3, 4].map(n => {
+    const f = st.frags[n];
+    return `<div class="fr ${f ? 'got' : ''}" id="fr${n}"><div class="n">FRAGMENT ${n}</div><div class="v">${f ? W.esc(f.val) : '??'}</div><div class="t">${f ? W.esc(f.tag || '') : '—'}</div></div>`;
+  }).join('');
+  W.$('#note').classList.toggle('hidden', !st.note); W.$('#note').textContent = st.note;
+}
+function stageOf(t) { const e = st.etapes[t]; if (e < 3) return e + 1; return Object.keys(st.frags).length >= 4 ? 'finale' : 'balise'; }
+function renderTeams() {
+  TEAMS.forEach(t => {
+    const T = C.equipes[t], e = st.etapes[t];
+    W.$('#t-' + t).innerHTML = `<h3>${T.icone} ${W.esc(T.nom)}</h3><div class="steps">` +
+      T.etapes.map((s, i) => `<div class="${i < e ? 'ok' : (i === e ? 'cur' : '')}">${i < e ? '✔ ' : ''}${W.esc(s)}</div>`).join('') +
+      `</div><div class="jk"><span>${'🃏'.repeat(st.jokers[t])}${'·'.repeat(C.jokersParEquipe - st.jokers[t])}</span>` +
+      `<button ${st.jokers[t] ? '' : 'disabled'} onclick="joker('${t}')">Joker (−${C.penalites.joker / 60} min)</button></div>`;
+  });
+  W.$('#leds').querySelectorAll('i').forEach((l, i) => l.classList.toggle('on', i < st.modules));
+}
+function renderLog() {
+  W.$('#log').innerHTML = st.log.slice(-14).reverse().map(l => `<div class="${l.c || ''}"><span class="muted">${l.h}</span> ${W.esc(l.m)}</div>`).join('');
+}
+function renderBoxes() {
+  [...W.$('#boxes').children].forEach((b, i) => { b.textContent = code[i] || ''; b.classList.toggle('cur', i === code.length); });
+}
+function renderAll() { renderFrags(); renderTeams(); renderLog(); renderBoxes(); }
+
+function log(m, c) {
+  const h = st.phase === 'jeu' || st.phase === 'pause' ? W.fmt(TOTAL - rem()).replace('+', '') : '--:--';
+  st.log.push({ h, m, c }); if (st.log.length > 80) st.log.shift(); renderLog(); save();
+}
+function flash(c) { const f = W.$('#flash'); f.className = ''; void f.offsetWidth; f.className = c; }
+let toastT;
+function toast(m, ms = 4500) { const t = W.$('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', ms); }
+function openOv(id) { W.$('#' + id).classList.remove('hidden'); }
+function closeOv(id) { W.$('#' + id).classList.add('hidden'); }
+
+/* ---------------- temps ---------------- */
+function startGame() {
+  W.audio(); closeOv('ov-wait'); closeOv('ov-intro'); speechSynthesis.cancel();
+  if (st.phase === 'jeu') return;
+  st.endAt = Date.now() + st.remaining * 1000; st.phase = 'jeu';
+  log('Compte à rebours lancé. Bonne chance !', 'a'); save();
+}
+function pause() {
+  if (st.phase === 'jeu') { st.remaining = rem(); st.phase = 'pause'; st.endAt = null; toast('⏸ Jeu en pause'); }
+  else if (st.phase === 'pause') { st.endAt = Date.now() + st.remaining * 1000; st.phase = 'jeu'; toast('▶ Reprise'); }
+  save();
+}
+function addTime(sec, why, cls) {
+  if (st.phase === 'jeu') st.endAt += sec * 1000; else st.remaining += sec;
+  if (why) log(why + ' (' + (sec > 0 ? '+' : '−') + W.fmt(Math.abs(sec)).replace('+', '') + ')', cls || (sec < 0 ? 'k' : 'g'));
+  save();
+}
+let lostShown = false;
+function tick() {
+  const r = rem();
+  const t = W.$('#timer'); t.textContent = W.fmt(r);
+  t.className = r < 0 ? 'over' : r < 120 ? 'crit' : r < 600 ? 'warn' : '';
+  W.$('#phase').textContent = { attente: 'En attente', jeu: st.prolong ? 'PROLONGATION' : 'Partie en cours', pause: '⏸ PAUSE', victoire: '✔ Balise réactivée' }[st.phase] || '';
+  const storm = Math.max(0, Math.min(1, 1 - r / TOTAL));
+  W.$('#gi').style.width = (storm * 100) + '%'; W.$('#gb').textContent = Math.round(storm * 100) + ' %';
+  setStorm(st.phase === 'victoire' ? 0.05 : storm);
+  if (st.phase === 'jeu' && r <= 0 && !st.prolong && !lostShown) { lostShown = true; openOv('lose'); W.say('Whiteout. La tempête a englouti le refuge.'); }
+  W.$('#clock').textContent = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+setInterval(tick, 250);
+W.$('#b-over').onclick = () => { st.prolong = true; save(); closeOv('lose'); log('Prolongation : la balise fonctionne sur batterie de secours.', 'k'); };
+
+/* ---------------- intro ---------------- */
+let typing = 0;
+function intro() {
+  W.audio(); closeOv('ov-wait'); openOv('ov-intro'); W.$('#b-go').classList.add('hidden');
+  const el = W.$('#type'); el.textContent = ''; const my = ++typing; let i = 0;
+  W.say(INTRO.replace(/\n+/g, ' '), { rate: .92, pitch: .85 });
+  (function step() {
+    if (my !== typing) return;
+    if (i < INTRO.length) { el.textContent += INTRO[i++]; setTimeout(step, INTRO[i - 1] === '\n' ? 260 : 38); }
+    else W.$('#b-go').classList.remove('hidden');
+  })();
+}
+W.$('#b-intro').onclick = intro;
+W.$('#b-start').onclick = startGame;
+W.$('#b-go').onclick = startGame;
+
+/* ---------------- jokers ---------------- */
+function joker(t, free) {
+  const s = stageOf(t);
+  const list = s === 'balise' ? C.indices.balise : s === 'finale' ? C.indices.finale : (C.indices[t] || {})[s] || [];
+  const k = t + ':' + s, i = st.hintIdx[k] || 0;
+  W.$('#hk').textContent = '🃏 Joker · ' + C.equipes[t].nom + ' · ' + (typeof s === 'number' ? C.equipes[t].etapes[s - 1] : s === 'balise' ? 'Balise' : 'Code final');
+  if (i >= list.length) { W.$('#ht').textContent = list.length ? list[list.length - 1] : 'Aucun indice disponible pour cette étape.'; W.$('#hc').textContent = 'Plus de nouvel indice pour cette étape : joker non décompté.'; openOv('ov-hint'); return; }
+  if (!free) { if (st.jokers[t] <= 0) { toast('Plus de joker pour ' + C.equipes[t].nom); return; } st.jokers[t]--; }
+  st.hintIdx[k] = i + 1;
+  W.$('#ht').textContent = list[i];
+  W.$('#hc').textContent = free ? 'Indice offert par le Maître du jeu.' : `Coût : −${C.penalites.joker / 60} min · Jokers restants : ${st.jokers[t]}`;
+  openOv('ov-hint'); W.beep(520, .12);
+  if (!free) addTime(-C.penalites.joker, 'Joker utilisé par ' + C.equipes[t].nom, 'a'); else save();
+  renderTeams();
+}
+
+/* ---------------- code final ---------------- */
+function typeD(d) { if (st.phase === 'victoire' || code.length >= LEN) return; code += d; W.beep(900, .03, .08); W.$('#boxes').classList.remove('bad'); renderBoxes(); }
+function back() { code = code.slice(0, -1); renderBoxes(); }
+function submit() {
+  if (st.phase === 'victoire') return;
+  if (code.length < LEN) { toast('Le code comporte ' + LEN + ' chiffres.'); return; }
+  if (W.check(code, C.final.hash)) victory();
+  else {
+    W.$('#boxes').classList.add('bad'); W.shake(W.$('#boxes')); W.beep(140, .5, .3, 'square'); flash('k');
+    log('Code ' + code + ' rejeté par la balise', 'k'); W.$('#termmsg').textContent = 'CODE REJETÉ – vérifiez l\'ordre des fragments';
+    setTimeout(() => { code = ''; renderBoxes(); W.$('#boxes').classList.remove('bad'); }, 1200);
+  }
+}
+function victory(byMj) {
+  const used = TOTAL - rem();
+  st.remaining = rem(); st.phase = 'victoire'; st.endAt = null; st.fini = Math.round(used); save();
+  W.$('#wstat').textContent = 'Temps : ' + W.fmt(used).replace('+', '') + (used > TOTAL ? ' (avec prolongation)' : ' · Il restait ' + W.fmt(TOTAL - used));
+  openOv('win'); flash('g'); log('BALISE RÉACTIVÉE !' + (byMj ? ' (MJ)' : ''), 'g');
+  [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => W.beep(f, .25, .2), i * 180));
+  setTimeout(() => W.say('Ici secours en montagne. Signal reçu. Hélicoptère en approche du refuge. Bravo à toute l\'équipe !'), 900);
+  W.send('victoire', { temps: st.fini });
+}
+
+/* ---------------- événements ---------------- */
+function addFrag(n, val, tag, texte, who) {
+  if (st.frags[n]) return;
+  st.frags[n] = { val, tag }; if (texte) st.note = texte;
+  renderFrags(); const el = W.$('#fr' + n); if (el) el.classList.add('new');
+  flash('g'); [660, 990].forEach((f, i) => setTimeout(() => W.beep(f, .18, .2), i * 150));
+  toast('✨ Fragment ' + n + ' récupéré' + (who ? ' par ' + who : '') + ' !');
+  log('Fragment ' + n + ' récupéré' + (who ? ' (' + who + ')' : ''), 'g');
+  if (Object.keys(st.frags).length === 4) setTimeout(() => toast('🔑 Les 4 fragments sont réunis : saisissez le code !', 7000), 1500);
+}
+W.listen(ev => {
+  const team = ev.equipe && C.equipes[ev.equipe] ? C.equipes[ev.equipe].nom : (ev.equipe === 'balise' ? 'la balise' : '');
+  switch (ev.type) {
+    case 'ping': pub(); break;
+    case 'etape':
+      if (st.etapes[ev.equipe] != null && ev.fait > st.etapes[ev.equipe]) {
+        st.etapes[ev.equipe] = ev.fait; renderTeams();
+        log(team + ' : étape « ' + C.equipes[ev.equipe].etapes[ev.fait - 1] + ' » franchie', 'g');
+      } break;
+    case 'fragment': addFrag(ev.n, ev.val, ev.tag, ev.texte, team); break;
+    case 'fausse_piste':
+      flash('k'); W.beep(90, .8, .3, 'sawtooth'); toast('⚠ Fausse piste au balcon : la tempête gagne du terrain !');
+      addTime(-C.penalites.faussePiste, 'Fausse piste (' + (ev.code || '?') + ')'); break;
+    case 'erreur_balise':
+      flash('k'); W.beep(90, .6, .3, 'sawtooth'); addTime(-C.penalites.erreurBalise, 'Erreur sur la balise (' + (ev.motif || '') + ')'); break;
+    case 'module_ok': st.modules = Math.max(st.modules, ev.total || 0); renderTeams(); log('Module de la balise stabilisé (' + st.modules + '/3)', 'g'); break;
+    case 'mj': mj(ev); break;
+  }
+});
+function mj(ev) {
+  switch (ev.action) {
+    case 'intro': intro(); break;
+    case 'start': startGame(); break;
+    case 'pause': pause(); break;
+    case 'temps': addTime(ev.sec, 'Maître du jeu', ev.sec < 0 ? 'k' : 'g'); break;
+    case 'joker': joker(ev.equipe, !!ev.gratuit); break;
+    case 'message': W.$('#hk').textContent = '📻 Message du refuge'; W.$('#ht').textContent = ev.texte; W.$('#hc').textContent = ''; openOv('ov-hint'); W.beep(700, .1); if (ev.voix) W.say(ev.texte); break;
+    case 'fragment': addFrag(ev.n, ev.val, ev.tag, ev.texte, 'MJ'); save(); break;
+    case 'etape': st.etapes[ev.equipe] = ev.fait; renderTeams(); save(); break;
+    case 'victoire': victory(true); break;
+    case 'fermer': ['ov-hint', 'win', 'lose', 'ov-intro'].forEach(closeOv); break;
+    case 'reset': reset(true); break;
+  }
+}
+function reset(noConfirm) {
+  if (!noConfirm && !confirm('Réinitialiser complètement la partie ?')) return;
+  st = fresh(); code = ''; lostShown = false; W.store.set('tv', st); renderAll();
+  ['ov-hint', 'win', 'lose', 'ov-intro'].forEach(closeOv); openOv('ov-wait'); pub();
+}
+
+/* ---------------- clavier ---------------- */
+document.addEventListener('keydown', e => {
+  if (e.shiftKey) {
+    const k = e.key.toLowerCase();
+    if (k === 'g') return joker('glacier'); if (k === 's') return joker('sommet');
+    if (k === 'p') return pause(); if (k === 'i') return intro(); if (k === 'r') return reset();
+    if (e.key === 'ArrowUp') return addTime(60, 'Maître du jeu');
+    if (e.key === 'ArrowDown') return addTime(-60, 'Maître du jeu');
+  }
+  if (e.key === 'Escape') { ['ov-hint', 'win', 'lose'].forEach(closeOv); return; }
+  if (/^[0-9]$/.test(e.key)) typeD(e.key);
+  else if (e.key === 'Backspace') back();
+  else if (e.key === 'Enter') { if (!W.$('#ov-hint').classList.contains('hidden')) closeOv('ov-hint'); else submit(); }
+});
+
+/* ---------------- neige & vent ---------------- */
+const cv = W.$('#snow'), cx = cv.getContext('2d'); let flakes = [], storm = 0, wind = null, windOn = false;
+function rs() { cv.width = innerWidth; cv.height = innerHeight; } addEventListener('resize', rs); rs();
+for (let i = 0; i < 700; i++) flakes.push({ x: Math.random(), y: Math.random(), r: Math.random() * 2.4 + .6, s: Math.random() * .5 + .5 });
+function setStorm(s) { storm = s; if (wind) { wind.gain.value = .04 + s * .3; wind.filter.value = 300 + s * 1400; } }
+(function draw() {
+  cx.clearRect(0, 0, cv.width, cv.height);
+  const n = Math.floor(80 + storm * 620), wx = .0006 + storm * .012;
+  cx.fillStyle = 'rgba(255,255,255,' + (.55 + storm * .35) + ')';
+  for (let i = 0; i < n; i++) {
+    const f = flakes[i]; f.y += (.0009 + storm * .004) * f.s; f.x += wx * f.s + Math.sin((f.y + i) * 9) * .0004;
+    if (f.y > 1) { f.y = 0; f.x = Math.random(); } if (f.x > 1) f.x -= 1;
+    cx.beginPath(); cx.arc(f.x * cv.width, f.y * cv.height, f.r * (1 + storm * .6), 0, 6.3); cx.fill();
+  }
+  if (storm > .6) { cx.fillStyle = 'rgba(230,240,255,' + ((storm - .6) * .35) + ')'; cx.fillRect(0, 0, cv.width, cv.height); }
+  requestAnimationFrame(draw);
+})();
+W.$('#snd').onclick = () => {
+  windOn = !windOn;
+  if (windOn) { wind = W.noise(.05, 400); setStorm(storm); } else if (wind) { wind.stop(); wind = null; }
+  W.$('#snd').textContent = windOn ? '🔊 Vent : on' : '🔈 Vent : off';
+};
+
+/* ---------------- démarrage ---------------- */
+if (st.phase !== 'attente') closeOv('ov-wait');
+if (st.phase === 'victoire') { W.$('#wstat').textContent = 'Temps : ' + W.fmt(st.fini || 0).replace('+', ''); }
+renderAll(); tick(); pub();
+</script>
+</body></html>

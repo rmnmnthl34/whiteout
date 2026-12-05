@@ -1,0 +1,159 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07111c">
+<link rel="stylesheet" href="css/style.css"><script src="config.js"></script><script src="js/core.js"></script><script src="js/balise-regles.js"></script>
+<title>Balise de détresse</title>
+<style>
+body{padding:16px}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.top h1{margin:0;font-size:1.6rem;flex:1}
+.serial{font:800 1.4rem ui-monospace,monospace;background:#e9e2c8;color:#222;padding:6px 14px;border-radius:6px;border:2px solid #8a8466;letter-spacing:.12em}
+.clock{font:800 2rem ui-monospace,monospace;color:#ff4d4d;background:#120406;padding:4px 14px;border-radius:8px;border:2px solid #3a0c10;text-shadow:0 0 10px #ff4d4d}
+.strikes span{display:inline-block;width:22px;height:22px;border-radius:50%;border:2px solid #555;margin-left:4px}
+.strikes span.x{background:var(--ko);border-color:var(--ko);box-shadow:0 0 10px var(--ko)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
+.mod{position:relative;background:linear-gradient(180deg,#2b3a46,#1b2630);border:3px solid #0c1218;border-radius:14px;padding:16px;min-height:330px;box-shadow:inset 0 2px 0 rgba(255,255,255,.08)}
+.mod h2{font-size:1rem;letter-spacing:.2em;color:#9fb3c4;margin:0 0 12px}
+.led{position:absolute;top:14px;right:14px;width:18px;height:18px;border-radius:50%;background:#3b1d1d;border:2px solid #000}
+.mod.ok .led{background:#3cff7a;box-shadow:0 0 14px #3cff7a}
+.mod.ok{border-color:#1e6b3a}
+.wires{display:flex;flex-direction:column;gap:14px;padding:8px 0}
+.wire{position:relative;height:22px;border-radius:11px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.4);transition:transform .1s}
+.wire:hover{transform:scaleY(1.2)}
+.wire.cut{background-image:linear-gradient(90deg,transparent 47%,#1b2630 47%,#1b2630 53%,transparent 53%)!important;cursor:default}
+.wire small{position:absolute;left:-26px;top:1px;color:#789;font-weight:700}
+.wires{padding-left:28px}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.key{aspect-ratio:1.2;font-size:3.2rem;border-radius:10px;border:3px solid #0c1218;background:linear-gradient(#efe9d6,#cfc7ad);color:#222;cursor:pointer;position:relative}
+.key.on::after{content:'';position:absolute;top:6px;left:50%;margin-left:-7px;width:14px;height:14px;border-radius:50%;background:#3cff7a;box-shadow:0 0 8px #3cff7a}
+.bwrap{display:flex;gap:18px;align-items:center;justify-content:center;height:250px}
+.big{width:190px;height:190px;border-radius:50%;border:6px solid #0c1218;font:900 1.4rem system-ui;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;box-shadow:0 8px 0 #000,inset 0 -8px 20px rgba(0,0,0,.3)}
+.big:active,.big.down{transform:translateY(6px);box-shadow:0 2px 0 #000}
+.strip{width:26px;height:190px;border-radius:8px;background:#111;border:3px solid #0c1218}
+.frags{margin-top:16px;display:flex;gap:12px;flex-wrap:wrap}
+.frags .fragment{flex:1;min-width:220px}
+.boom{position:fixed;inset:0;background:rgba(160,0,10,.55);z-index:40;pointer-events:none;animation:fade .7s forwards}
+@keyframes fade{to{opacity:0}}
+#startov .card{text-align:center}
+</style></head>
+<body>
+<div class="overlay" id="startov"><div class="card">
+  <div class="kicker">Module de communication</div>
+  <h1>📡 Balise de détresse</h1>
+  <p>Seule l'équipe <b>devant cet écran</b> voit la balise. Seule l'autre équipe, <b>isolée</b>, possède le manuel technique.<br>Communiquez uniquement par talkie-walkie ou téléphone.</p>
+  <p class="muted">Chaque erreur coûte 1 minute. 3 erreurs : la balise se réinitialise.</p>
+  <button class="btn" id="go">Mettre la balise sous tension</button>
+</div></div>
+
+<div class="top">
+  <h1>📡 Balise de détresse <i class="sync-dot"></i></h1>
+  <div>N° de série <span class="serial" id="serial">---</span></div>
+  <div class="clock" id="clock">--:--</div>
+  <div class="strikes" id="strikes" title="Erreurs"><span></span><span></span><span></span></div>
+</div>
+<div class="grid">
+  <section class="mod" id="m0"><i class="led"></i><h2>MODULE A · FILS</h2><div class="wires" id="wires"></div></section>
+  <section class="mod" id="m1"><i class="led"></i><h2>MODULE B · SYMBOLES</h2><div class="keys" id="keys"></div></section>
+  <section class="mod" id="m2"><i class="led"></i><h2>MODULE C · ÉMISSION</h2>
+    <div class="bwrap"><button class="big" id="big"></button><div class="strip" id="strip"></div></div></section>
+</div>
+<div class="frags" id="frags"></div>
+
+<script>
+const B = window.BALISE, C = W.C;
+let S = W.store.get('balise') || null;   // {seed, ok:[..3], strikes}
+let G, endAt = null, pressed = [], holdT = null, downAt = 0;
+
+function newGame(keepOk) {
+  S = { seed: (Math.random() * 1e9) | 0, ok: keepOk ? S.ok : [false, false, false], strikes: 0 };
+  W.store.set('balise', S); render();
+}
+function render() {
+  G = B.generer(S.seed);
+  W.$('#serial').textContent = G.serie;
+  // fils
+  const wr = W.$('#wires'); wr.innerHTML = '';
+  G.fils.forEach((c, i) => {
+    const d = document.createElement('div'); d.className = 'wire'; d.style.background = B.COULEURS[c];
+    d.innerHTML = '<small>' + (i + 1) + '</small>';
+    d.onclick = () => cutWire(i, d); wr.appendChild(d);
+  });
+  // symboles
+  const kz = W.$('#keys'); kz.innerHTML = ''; pressed = [];
+  G.symboles.forEach(s => { const k = document.createElement('button'); k.className = 'key'; k.textContent = s + '\uFE0E'; k.onclick = () => pressKey(s, k); kz.appendChild(k); });
+  // bouton
+  const big = W.$('#big'); big.textContent = G.bouton.texte;
+  big.style.background = B.COULEURS[G.bouton.couleur]; big.style.color = ['jaune', 'blanc'].includes(G.bouton.couleur) ? '#111' : '#fff';
+  W.$('#strip').style.background = '#111';
+  S.ok.forEach((v, i) => W.$('#m' + i).classList.toggle('ok', v));
+  W.$('#strikes').querySelectorAll('span').forEach((s, i) => s.classList.toggle('x', i < S.strikes));
+  showFrags();
+}
+function solve(i) {
+  if (S.ok[i]) return;
+  S.ok[i] = true; W.store.set('balise', S);
+  W.$('#m' + i).classList.add('ok'); W.beep(880, .12); setTimeout(() => W.beep(1320, .25), 140);
+  W.send('module_ok', { m: i, total: S.ok.filter(Boolean).length });
+  const n = S.ok.filter(Boolean).length;
+  if (n >= 2) emitFrag('f3'); if (n >= 3) emitFrag('f4');
+  showFrags();
+}
+function emitFrag(k) {
+  if (W.store.get('sent:' + k)) return; W.store.set('sent:' + k, 1);
+  const r = W.decrypt(C.balise[k], 'PANNEAU');
+  W.send('fragment', { n: r.n, val: r.val, tag: r.tag, texte: r.texte || '', equipe: 'balise' });
+}
+function showFrags() {
+  const n = S.ok.filter(Boolean).length, out = [];
+  if (n >= 2) out.push(W.decrypt(C.balise.f3, 'PANNEAU'));
+  if (n >= 3) out.push(W.decrypt(C.balise.f4, 'PANNEAU'));
+  W.$('#frags').innerHTML = out.map(W.rewardHTML).join('');
+}
+function strike(why) {
+  S.strikes++; W.store.set('balise', S);
+  const b = document.createElement('div'); b.className = 'boom'; document.body.appendChild(b); setTimeout(() => b.remove(), 800);
+  W.beep(110, .6, .35, 'sawtooth'); W.send('erreur_balise', { motif: why });
+  W.$('#strikes').querySelectorAll('span').forEach((s, i) => s.classList.toggle('x', i < S.strikes));
+  if (S.strikes >= 3) { setTimeout(() => { alert('Surcharge ! La balise se réinitialise : nouveaux modules.'); newGame(true); }, 300); }
+}
+function cutWire(i, el) {
+  if (S.ok[0] || el.classList.contains('cut')) return;
+  el.classList.add('cut'); W.beep(300, .05, .2, 'square');
+  if (i === B.filACouper(G.fils, G.serie)) solve(0); else strike('fil');
+}
+function pressKey(s, el) {
+  if (S.ok[1] || el.classList.contains('on')) return;
+  if (G.ordre[pressed.length] === s) {
+    pressed.push(s); el.classList.add('on'); W.beep(700, .06);
+    if (pressed.length === 4) solve(1);
+  } else { pressed = []; W.$('#keys').querySelectorAll('.key').forEach(k => k.classList.remove('on')); strike('symbole'); }
+}
+// bouton
+const big = W.$('#big');
+function down(e) {
+  e.preventDefault(); if (S.ok[2] || downAt) return;
+  downAt = performance.now(); big.classList.add('down');
+  holdT = setTimeout(() => { W.$('#strip').style.background = B.COULEURS[G.bouton.bande]; W.$('#strip').style.boxShadow = '0 0 16px ' + B.COULEURS[G.bouton.bande]; }, 600);
+}
+function up(e) {
+  if (!downAt) return; e.preventDefault();
+  const dur = performance.now() - downAt; downAt = 0; clearTimeout(holdT); big.classList.remove('down');
+  W.$('#strip').style.background = '#111'; W.$('#strip').style.boxShadow = 'none';
+  const need = B.actionBouton(G.bouton.couleur, G.bouton.texte, G.serie);
+  if (need === 'bref') { if (dur < 600) solve(2); else strike('bouton'); return; }
+  if (dur < 600) { strike('bouton'); return; }
+  const digit = B.chiffreRelache(G.bouton.bande);
+  if (W.$('#clock').textContent.includes(digit)) solve(2); else strike('bouton');
+}
+big.addEventListener('pointerdown', down); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+
+// horloge : synchronisée sur la télé si possible
+let localEnd = Date.now() + 20 * 60000, pausedRem = null;
+W.listen(ev => { if (ev.type !== 'etat') return; if (ev.endAt && !ev.paused) { endAt = ev.endAt; pausedRem = null; } else if (ev.remaining != null) pausedRem = ev.remaining; });
+setInterval(() => {
+  let rem = pausedRem != null ? pausedRem : ((endAt || localEnd) - Date.now()) / 1000;
+  W.$('#clock').textContent = W.fmt(Math.abs(rem)).replace('+', '');
+}, 250);
+
+W.$('#go').onclick = () => { W.audio(); W.$('#startov').remove(); if (!S) newGame(false); else render(); W.send('ping', {}); };
+if (S) render();
+</script>
+</body></html>

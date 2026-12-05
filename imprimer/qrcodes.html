@@ -1,0 +1,55 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Planche de QR codes – Whiteout</title>
+<script src="../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+@page{size:A4;margin:10mm}
+body{font-family:"Segoe UI",Arial,sans-serif;margin:0;background:#ccc}
+.bar{max-width:190mm;margin:10px auto;background:#fff;padding:12px;border-radius:8px;font-size:14px}
+.bar input{width:100%;font-size:15px;padding:8px;margin:6px 0}
+.page{width:190mm;margin:10px auto;background:#fff;padding:6mm;display:grid;grid-template-columns:repeat(3,1fr);gap:5mm;page-break-after:always}
+.q{border:1.5px dashed #999;border-radius:4mm;padding:4mm;text-align:center;break-inside:avoid}
+.q .sym{font-size:22pt;line-height:1}
+.q b{display:block;font-size:12pt;margin:1mm 0}
+.q small{display:block;color:#777;font-size:8pt;margin-top:1mm}
+.q .img{width:46mm;height:46mm;margin:2mm auto}
+.q .img img,.q .img svg{width:100%;height:100%}
+.q.mj{border-color:#b00}
+@media print{body{background:none}.bar{display:none}.page{margin:0}}
+</style></head><body>
+<div class="bar">
+  <b>Adresse du site</b> (là où vous avez publié le dossier, ex. <code>https://monpseudo.github.io/whiteout/</code>) :
+  <input id="base"><button onclick="build()">Générer les QR codes</button>
+  <span style="color:#777"> → puis Ctrl+P. Plastifiez les QR du balcon (neige !).</span>
+</div>
+<div id="out"></div>
+<script>
+const C = window.CONFIG;
+const guess = location.href.replace(/imprimer\/qrcodes\.html.*$/, '');
+const inp = document.getElementById('base');
+inp.value = localStorage.getItem('wo-base') || (guess.startsWith('http') ? guess : '');
+function items(base) {
+  const L = [
+    { u: 'glacier-carnet.html', t: 'Carnet', s: '📓', w: 'Équipe Glacier · dans l\'enveloppe' },
+    { u: 'sommet-morse.html', t: 'Lampe', s: '🔦', w: 'Équipe Sommet · chambre 2' },
+    { u: 'sommet-boussole.html', t: 'Boussole', s: '🧭', w: 'Dans la boîte à cadenas' },
+    { u: 'sommet-radio.html', t: 'Radio', s: '📻', w: 'Séjour, coin discret' },
+    { u: 'balise.html', t: 'Balise', s: '📡', w: 'Tablette / PC du séjour (MJ)' },
+    { u: 'maitre.html', t: 'Maître du jeu', s: '🎩', w: 'Votre téléphone uniquement', mj: 1 }
+  ];
+  Object.entries(C.chasse.codes).forEach(([id, c]) => L.push({ u: 'chasse.html?c=' + id, t: c.nom, s: c.symbole, w: 'Balcon 1' }));
+  return L.map(x => Object.assign(x, { url: base + x.u }));
+}
+function qr(url) {
+  if (window.qrcode) { const q = qrcode(0, 'M'); q.addData(url); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
+  return '<img src="https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=8&data=' + encodeURIComponent(url) + '">';
+}
+function build() {
+  let b = inp.value.trim(); if (b && !b.endsWith('/')) b += '/'; localStorage.setItem('wo-base', b);
+  const L = items(b), pages = [];
+  for (let i = 0; i < L.length; i += 12) pages.push(L.slice(i, i + 12));
+  document.getElementById('out').innerHTML = pages.map(p => '<div class="page">' + p.map(x =>
+    `<div class="q ${x.mj ? 'mj' : ''}"><div class="sym">${x.s}</div><b>${x.t}</b><div class="img">${qr(x.url)}</div><small>${x.w}</small></div>`).join('') + '</div>').join('');
+}
+if (inp.value) build();
+</script>
+</body></html>

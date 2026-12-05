@@ -1,0 +1,102 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="theme-color" content="#07111c">
+<link rel="stylesheet" href="css/style.css"><script src="config.js"></script><script src="js/core.js"></script>
+<title>Maître du jeu</title>
+<style>
+body.mobile{padding:12px}
+.card{max-width:560px}
+h2{font-size:1rem;letter-spacing:.15em;text-transform:uppercase;color:var(--acc);margin:18px 0 8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.btn{font-size:1rem;padding:12px 8px;margin:0}
+#tm{font:900 3rem ui-monospace,monospace;text-align:center}
+#st{display:flex;justify-content:space-around;flex-wrap:wrap;gap:6px;margin-top:6px}
+#log{font-size:.85rem;max-height:240px;overflow:auto;background:#06121d;border-radius:10px;padding:8px;border:1px solid var(--line)}
+#log div{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+textarea,.in{width:100%;background:#06121d;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:1rem}
+#lockov input{max-width:260px}
+</style></head>
+<body class="mobile">
+<div class="overlay" id="lockov"><div class="card center">
+  <h1>🎩 Maître du jeu</h1>
+  <input class="input" id="pin" type="password" inputmode="numeric" placeholder="Code MJ">
+  <button class="btn" id="unl">Entrer</button>
+</div></div>
+
+<main class="card">
+  <div class="kicker">Télécommande du QG <i class="sync-dot"></i></div>
+  <div id="tm" title="Toucher pour resynchroniser">--:--</div>
+  <div id="st"></div>
+
+  <h2>Partie</h2>
+  <div class="grid">
+    <button class="btn sec" data-a="intro">▶ Intro</button>
+    <button class="btn" data-a="start">⏱ Démarrer</button>
+    <button class="btn sec" data-a="pause">⏸ Pause / reprise</button>
+    <button class="btn sec" data-a="fermer">✖ Fermer fenêtres TV</button>
+  </div>
+  <h2>Temps</h2>
+  <div class="grid3">
+    <button class="btn sec" data-t="-300">−5 min</button><button class="btn sec" data-t="-60">−1 min</button><button class="btn sec" data-t="60">+1 min</button>
+    <button class="btn sec" data-t="120">+2 min</button><button class="btn sec" data-t="300">+5 min</button><button class="btn sec" data-t="600">+10 min</button>
+  </div>
+  <h2>Jokers</h2>
+  <div class="grid">
+    <button class="btn sec" data-j="glacier">🃏 Glacier (payant)</button>
+    <button class="btn sec" data-j="sommet">🃏 Sommet (payant)</button>
+    <button class="btn sec" data-g="glacier">🎁 Glacier (offert)</button>
+    <button class="btn sec" data-g="sommet">🎁 Sommet (offert)</button>
+  </div>
+  <h2>Message sur la télé</h2>
+  <textarea id="msg" rows="2" placeholder="Ex : Le Professeur aimait beaucoup ses livres…"></textarea>
+  <div class="grid" style="margin-top:8px">
+    <button class="btn sec" id="sendm">Afficher</button>
+    <button class="btn sec" id="sendv">Afficher + voix</button>
+  </div>
+  <h2>Secours</h2>
+  <div class="grid">
+    <select class="in" id="fn"><option value="1">Fragment 1</option><option value="2">Fragment 2</option><option value="3">Fragment 3</option><option value="4">Fragment 4</option></select>
+    <input class="in" id="fv" placeholder="valeur (ex : 38)">
+    <input class="in" id="ft" placeholder="relevé (ex : relevé à 3 100 m)" style="grid-column:span 2">
+    <button class="btn sec" id="sendf" style="grid-column:span 2">Forcer ce fragment sur la télé</button>
+    <button class="btn sec" data-a="victoire">🏆 Forcer la victoire</button>
+    <button class="btn ko" id="reset">↺ Réinitialiser</button>
+  </div>
+  <h2>Journal</h2>
+  <div id="log"></div>
+</main>
+<script>
+const C = W.C;
+if (sessionStorage.getItem('mj')) W.$('#lockov').remove();
+W.$('#unl').onclick = () => { if (W.mjOK(W.$('#pin').value)) { sessionStorage.setItem('mj', 1); W.$('#lockov').remove(); } else W.shake(W.$('#pin')); };
+const mj = (action, d) => { W.send('mj', Object.assign({ action }, d || {})); W.vibrate(30); };
+document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => mj(b.dataset.a));
+document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => mj('temps', { sec: +b.dataset.t }));
+document.querySelectorAll('[data-j]').forEach(b => b.onclick = () => mj('joker', { equipe: b.dataset.j }));
+document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => mj('joker', { equipe: b.dataset.g, gratuit: true }));
+W.$('#sendm').onclick = () => mj('message', { texte: W.$('#msg').value });
+W.$('#sendv').onclick = () => mj('message', { texte: W.$('#msg').value, voix: true });
+W.$('#sendf').onclick = () => mj('fragment', { n: +W.$('#fn').value, val: W.$('#fv').value, tag: W.$('#ft').value });
+W.$('#reset').onclick = () => { if (confirm('Réinitialiser toute la partie sur la télé ?')) mj('reset'); };
+
+let S = null;
+function log(m) { const d = document.createElement('div'); d.textContent = new Date().toLocaleTimeString('fr-FR') + ' · ' + m; W.$('#log').prepend(d); }
+const LBL = { etape: e => `${e.equipe} : étape ${e.fait} franchie`, fragment: e => `Fragment ${e.n} = ${e.val} (${e.equipe})`, fausse_piste: e => `Fausse piste (${e.code})`,
+  erreur_balise: e => `Erreur balise (${e.motif})`, module_ok: e => `Module balise ${e.total}/3`, victoire: () => '🏆 VICTOIRE', mj: e => `MJ → ${e.action}` };
+W.listen(ev => {
+  if (ev.type === 'etat') { S = ev; S.rx = Date.now(); renderS(); return; }
+  if (LBL[ev.type]) log(LBL[ev.type](ev));
+});
+function renderS() {
+  if (!S) return;
+  W.$('#st').innerHTML = `<span class="pill">${S.phase}</span><span class="pill">Fragments ${S.frags}/4</span>` +
+    `<span class="pill">❄ ${S.etapes.glacier}/3 · 🃏${S.jokers.glacier}</span><span class="pill">⛰ ${S.etapes.sommet}/3 · 🃏${S.jokers.sommet}</span><span class="pill">Balise ${S.modules}/3</span>`;
+}
+setInterval(() => {
+  if (!S) return;
+  const r = S.paused ? S.remaining : (S.endAt - Date.now()) / 1000;
+  W.$('#tm').textContent = W.fmt(r);
+}, 500);
+W.send('ping', {});
+W.$('#tm').onclick = () => W.send('ping', {});   // touchez le chrono pour resynchroniser
+</script>
+</body></html>

@@ -1,0 +1,79 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="css/style.css"><script src="config.js"></script><script src="js/core.js"></script>
+<title>Outils de personnalisation</title>
+<style>
+body{padding:20px}.card{max-width:900px;margin:0 auto 18px}
+label{display:block;font-size:.85rem;color:var(--mut);margin-top:8px}
+input,textarea{width:100%;background:#06121d;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:9px;font-size:.95rem;font-family:inherit}
+pre{white-space:pre-wrap;word-break:break-all;background:#06121d;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:.8rem;min-height:2em}
+.btn{width:auto;font-size:.95rem;padding:9px 16px}
+</style></head><body>
+<div class="card">
+  <h1>🛠 Outils de personnalisation</h1>
+  <p class="muted">Générez ici les valeurs à coller dans <code>config.js</code>. Sel actuel : <code id="sel"></code>. Tout se calcule dans le navigateur, rien n'est envoyé.</p>
+</div>
+
+<div class="card">
+  <h2>1 · Énigme avec réponse (carnet, mot de passe du balcon…)</h2>
+  <label>Réponse attendue (accents, espaces et casse ignorés)</label><input id="a1" value="ORAGES">
+  <label>Titre de la récompense</label><input id="t1" value="Page arrachée du carnet">
+  <label>Texte de la récompense</label><textarea id="x1" rows="2">« Après chaque course, une douche brûlante… Le miroir se souvient de tout. »</textarea>
+  <div class="row"><div><label>N° fragment (optionnel)</label><input id="n1"></div><div><label>Valeur fragment</label><input id="v1"></div><div><label>Relevé (tag)</label><input id="g1"></div></div>
+  <p><button class="btn" onclick="g1()">Générer</button></p>
+  <pre id="o1"></pre>
+</div>
+
+<div class="card">
+  <h2>2 · Récompense à clé fixe (boussole, radio, balise)</h2>
+  <p class="muted">Clés utilisées par le jeu : boussole → <code>BOUSSOLE</code> · radio → la fréquence, ex. <code>107.0</code> · balise f3/f4 → <code>PANNEAU</code>.<br>
+  Pour la radio, le texte lu par la voix va dans le champ « parole ».</p>
+  <label>Clé</label><input id="k2" value="107.0">
+  <label>Contenu JSON</label><textarea id="j2" rows="4">{"n":2,"val":"72","tag":"relevé à 3 841 m","titre":"Message capté","parole":"Ici le professeur Alpin. Fragment numéro deux : sept. deux."}</textarea>
+  <p><button class="btn" onclick="g2()">Chiffrer</button></p>
+  <pre id="o2"></pre>
+  <label>Fréquence cible de la radio → <code>radio.cible</code></label><input id="f2" value="107.0">
+  <pre id="o2b"></pre>
+</div>
+
+<div class="card">
+  <h2>3 · Empreinte seule (code final, code MJ)</h2>
+  <label>Valeur</label><input id="a3" value="72389415">
+  <p><button class="btn" onclick="g3()">Calculer</button></p>
+  <pre id="o3"></pre>
+</div>
+
+<div class="card">
+  <h2>4 · Nouveau canal de synchronisation</h2>
+  <p class="muted">Utilisez un nom long et unique : le canal ntfy est public pour qui connaît son nom.</p>
+  <p><button class="btn" onclick="g4()">Générer un nom</button></p>
+  <pre id="o4"></pre>
+</div>
+
+<div class="card">
+  <h2>5 · Vérifier la configuration actuelle</h2>
+  <label>Tester une réponse contre une entrée de config.js</label>
+  <div class="row"><input id="a5" placeholder="réponse"><select id="e5" style="background:#06121d;color:#fff;border-radius:8px">
+    <option value="glacier.carnet">Carnet</option><option value="chasse.motDePasse">Mot de passe balcon</option></select></div>
+  <p><button class="btn" onclick="g5()">Tester</button></p><pre id="o5"></pre>
+</div>
+<script>
+const C = W.C; W.$('#sel').textContent = C.sel;
+const v = id => W.$(id).value;
+function g1() {
+  const r = { titre: v('#t1'), texte: v('#x1') };
+  if (v('#n1')) { r.n = +v('#n1'); r.val = v('#v1'); r.tag = v('#g1'); }
+  W.$('#o1').textContent = JSON.stringify({ hash: W.hashAnswer(v('#a1')), reward: W.encrypt(r, v('#a1')) }, null, 2);
+}
+function g2() {
+  try { W.$('#o2').textContent = JSON.stringify(W.encrypt(JSON.parse(v('#j2')), v('#k2'))); } catch (e) { W.$('#o2').textContent = 'JSON invalide : ' + e.message; }
+  W.$('#o2b').textContent = 'cible: "' + btoa(parseFloat(v('#f2')).toFixed(1)) + '"';
+}
+function g3() { W.$('#o3').textContent = JSON.stringify(W.hashAnswer(v('#a3'))); }
+function g4() { const a = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = 'whiteout-'; for (let i = 0; i < 16; i++) s += a[Math.floor(Math.random() * a.length)]; W.$('#o4').textContent = 'canal: "' + s + '"'; }
+function g5() {
+  const e = v('#e5').split('.').reduce((o, k) => o[k], C);
+  const ok = W.check(v('#a5'), e.hash);
+  W.$('#o5').textContent = ok ? '✔ Correct → ' + JSON.stringify(W.decrypt(e.reward, v('#a5'))) : '✖ Incorrect';
+}
+</script>
+</body></html>

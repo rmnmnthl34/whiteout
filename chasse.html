@@ -1,0 +1,47 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="theme-color" content="#07111c"><link rel="stylesheet" href="css/style.css"><script src="config.js"></script><script src="js/core.js"></script>
+<title>Balise ?</title>
+<style>
+.sym{font-size:7rem;text-align:center;line-height:1.1;margin:10px 0;filter:drop-shadow(0 0 18px rgba(159,216,255,.5))}
+.trap{position:fixed;inset:0;background:radial-gradient(circle,#5a0d12,#12030a);display:flex;flex-direction:column;align-items:center;justify-content:center;
+text-align:center;padding:30px;z-index:60;animation:pop .3s}
+.trap h1{font-size:2.4rem;color:#ff8a8e}
+</style></head>
+<body class="mobile">
+<main class="card">
+  <div class="kicker">Signal détecté</div>
+  <div class="sym" id="sym">?</div>
+  <h1 class="center" id="nom"></h1>
+  <p class="center muted">Une balise du Professeur ? Ou un leurre laissé par la tempête…</p>
+  <div id="form">
+    <input id="rep" class="input" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="MOT DE PASSE">
+    <button class="btn" id="go">Déverrouiller</button>
+  </div>
+  <div id="out"></div>
+</main>
+<div class="trap hidden" id="trap">
+  <h1>❌ FAUSSE PISTE</h1>
+  <p style="font-size:1.2rem">Ce n'était qu'un reflet dans la neige.<br>La tempête gagne du terrain sur le QG…</p>
+  <button class="btn sec" style="max-width:300px" onclick="this.parentNode.classList.add('hidden')">Continuer à chercher</button>
+</div>
+<script>
+const id = new URLSearchParams(location.search).get('c');
+const info = W.C.chasse.codes[id];
+if (!info) { W.$('#sym').textContent='✖'; W.$('#nom').textContent='QR code inconnu'; W.$('#form').remove(); }
+else {
+  W.$('#sym').textContent = info.symbole; W.$('#nom').textContent = info.nom;
+  if (!sessionStorage.getItem('scan')) { sessionStorage.setItem('scan',1); W.send('etape',{equipe:'glacier',fait:2}); }
+  if (info.bon) {
+    W.puzzle({ id:'chasse', entry:W.C.chasse.motDePasse, input:'#rep', button:'#go', out:'#out', hideOnSolve:'#form',
+      wrong:'Mot de passe refusé. La balise reste muette.',
+      onSolve:(r,a,fresh)=>{ if(fresh){ W.send('fragment',{n:r.n,val:r.val,tag:r.tag,equipe:'glacier'}); W.send('etape',{equipe:'glacier',fait:3}); } } });
+  } else {
+    W.$('#go').onclick = trap; W.$('#rep').onkeydown = e => { if (e.key==='Enter') trap(); };
+  }
+}
+function trap(){
+  if (!W.$('#rep').value.trim()) return;
+  W.$('#trap').classList.remove('hidden'); W.beep(120,.6,.3,'sawtooth'); W.vibrate([200,80,200,80,400]);
+  if (!W.store.get('trap:'+id)) { W.store.set('trap:'+id,1); W.send('fausse_piste',{equipe:'glacier',code:info.nom}); }
+}
+</script>
+</body></html>

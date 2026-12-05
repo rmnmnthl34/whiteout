@@ -1,0 +1,19 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="theme-color" content="#07111c"><link rel="stylesheet" href="css/style.css"><script src="config.js"></script><script src="js/core.js"></script>
+<title>Carnet d'expédition</title></head>
+<body class="mobile">
+<main class="card">
+  <div class="kicker">❄ Équipe Glacier · Énigme 1</div>
+  <h1>📓 Le carnet d'expédition</h1>
+  <p>Le Professeur signait toujours ses saisons d'ascension d'un seul mot, caché dans l'ordre de ses conquêtes.</p>
+  <p class="muted">Photos, altitudes, dates… Tout est dans l'enveloppe.</p>
+  <div id="form">
+    <input id="rep" class="input" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="MOT SECRET">
+    <button class="btn" id="go">Valider</button>
+  </div>
+  <div id="out"></div>
+</main>
+<script>
+W.puzzle({ id:'carnet', entry:W.C.glacier.carnet, input:'#rep', button:'#go', out:'#out', hideOnSolve:'#form',
+  onSolve:(r,a,fresh)=>{ if(fresh) W.send('etape',{equipe:'glacier',fait:1}); } });
+</script>
+</body></html>

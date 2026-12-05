@@ -1,0 +1,71 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Carnet d'expédition – à imprimer</title>
+<style>
+@page{size:A4;margin:12mm}
+body{font-family:Georgia,"Times New Roman",serif;color:#2b2116;margin:0;background:#ddd}
+.page{width:186mm;min-height:270mm;margin:10px auto;background:#f4ead3;padding:14mm;box-shadow:0 0 20px rgba(0,0,0,.2);position:relative;page-break-after:always;
+background-image:radial-gradient(circle at 20% 30%,rgba(120,80,30,.12),transparent 40%),radial-gradient(circle at 80% 70%,rgba(120,80,30,.15),transparent 45%)}
+h1{font-family:"Brush Script MT","Segoe Script",cursive;font-size:34pt;margin:0 0 4mm;color:#3b2a18}
+.hand{font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive;font-size:13pt;line-height:1.75}
+.entry{margin:0 0 6mm;padding-left:4mm;border-left:2px solid rgba(80,50,20,.3)}
+.entry b{font-family:Georgia,serif;font-size:12pt;letter-spacing:.05em}
+.stain{position:absolute;right:20mm;bottom:30mm;width:40mm;height:40mm;border-radius:50%;border:6px solid rgba(120,70,20,.15)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
+.cardp{border:1px dashed #999;height:118mm;display:flex;flex-direction:column;background:#fff}
+.half{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4mm;text-align:center}
+.photo{width:100%;height:42mm;background:linear-gradient(160deg,#8fb3cc,#e8f0f6 55%,#9aa7b0 56%,#5e6b74);display:flex;align-items:center;justify-content:center;font-size:30pt;overflow:hidden}
+.photo img{width:100%;height:100%;object-fit:cover}
+.nm{font:700 15pt Georgia,serif;margin-top:3mm}
+.fold{border-top:1px dashed #b33;font:8pt sans-serif;color:#b33;text-align:center}
+.back{transform:rotate(180deg);background:#f4ead3}
+.alt{font:700 26pt Georgia,serif}
+.tip{font:9pt sans-serif;color:#666;margin:2mm 0 4mm}
+.herb{display:grid;grid-template-columns:1fr 1fr;gap:4mm 8mm}
+.herb div{font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive;font-size:14pt;border-bottom:1px dotted rgba(80,50,20,.4);padding:2mm 0}
+.herb small{display:block;font:italic 9.5pt Georgia,serif;color:#6b5540}
+@media print{body{background:none}.page{margin:0;box-shadow:none}.noprint{display:none}}
+.noprint{max-width:186mm;margin:10px auto;font:13px sans-serif;background:#fff;padding:10px;border-radius:8px}
+</style></head><body>
+<div class="noprint">🖨 Imprimez en A4 couleur. Page 1 = carnet, page 2 = herbier (froissez-les, tachez-les de thé). Pages 3-4 = 6 cartes à découper et <b>plier en deux</b> (photo + nom devant, altitude au dos).
+Photos facultatives : placez <code>img/olan.jpg</code>, <code>img/rochebrune.jpg</code>… à côté de index.html (sinon un dessin s'affiche).</div>
+
+<div class="page">
+  <h1>Carnet d'expédition</h1>
+  <div style="font:italic 11pt Georgia;margin-bottom:8mm">Pr. A. Alpin — Glaciologue — « Chaque sommet m'a appris un mot. »</div>
+  <div class="hand" id="journal"></div>
+  <div class="hand" style="margin-top:8mm;font-size:12pt">Ma devise : <u>l'initiale de chaque conquête, dans l'ordre où je les ai vécues</u>.</div>
+  <div class="stain"></div>
+</div>
+<div class="page">
+  <h1>Mon herbier d'altitude</h1>
+  <div style="font:italic 11pt Georgia;margin-bottom:6mm">« Chaque fleur cueillie là-haut m'a servi un jour de mot de passe. »</div>
+  <div class="herb" id="herb"></div>
+  <div class="hand" style="margin-top:8mm;font-size:12pt">Note : <u>une initiale suffit à retrouver la bonne</u>.</div>
+</div>
+<div class="page"><div class="cards" id="c1"></div></div>
+<div class="page"><div class="cards" id="c2"></div></div>
+
+<script>
+const S = [ // nom, altitude, date, souvenir  (ordre chronologique = O R A G E S)
+  ['Pic d\'Olan', '3 564 m', 'olan', '14 juillet 1979', 'Premier vrai sommet. Je n\'avais que 19 ans et des crampons trop grands.'],
+  ['Pic de Rochebrune', '3 320 m', 'rochebrune', '2 août 1983', 'Vue sur tout le Queyras. J\'ai juré de revenir vivre par ici.'],
+  ['Aiguille de Chambeyron', '3 412 m', 'chambeyron', '21 juin 1988', 'Rocher pourri, orage à la descente. Plus jamais en juin.'],
+  ['Grande Casse', '3 855 m', 'grandecasse', '9 juillet 1994', 'La Vanoise sous un ciel parfait. Le glacier recule déjà…'],
+  ['Barre des Écrins', '4 102 m', 'ecrins', '30 juillet 2001', 'Enfin les 4000 ! Bivouac au refuge, nuit sans sommeil.'],
+  ['Le Sirac', '3 441 m', 'sirac', '17 août 2009', 'Dernière grande course. Mes genoux protestent, mon cœur non.']
+];
+const order = [3, 0, 5, 2, 4, 1];   // ordre d'affichage du journal (mélangé)
+document.getElementById('journal').innerHTML = order.map(i => `<div class="entry"><b>${S[i][3]}</b> — sommet à <b>${S[i][1]}</b><br>${S[i][4]}</div>`).join('');
+const H = [ // une seule fleur commence par E : EDELWEISS
+  ['Gentiane', 'bleu profond, au col de Vars'], ['Arnica', 'pentes sèches, juillet'], ['Saxifrage', 'fissures des rochers'],
+  ['Myosotis', 'bord des ruisseaux'], ['Ancolie', 'sous les mélèzes'], ['Rhododendron', 'versants nord'],
+  ['Edelweiss', 'éboulis calcaires, très rare'], ['Campanule', 'prairies d\'alpage'], ['Lys martagon', 'lisières'],
+  ['Trolle', 'prés humides'], ['Pulsatille', 'dès la fonte des neiges'], ['Joubarbe', 'sur les murets']
+];
+document.getElementById('herb').innerHTML = H.map(h => `<div>${h[0]}<small>${h[1]}</small></div>`).join('');
+const cardOrder = [4, 1, 3, 0, 5, 2];
+const card = i => `<div class="cardp"><div class="half"><div class="photo"><img src="../img/${S[i][2]}.jpg" onerror="this.replaceWith('🏔')"></div><div class="nm">${S[i][0]}</div></div>
+  <div class="fold">— plier ici —</div><div class="half back"><div class="tip">altitude</div><div class="alt">${S[i][1]}</div></div></div>`;
+document.getElementById('c1').innerHTML = cardOrder.slice(0, 4).map(card).join('');
+document.getElementById('c2').innerHTML = cardOrder.slice(4).map(card).join('');
+</script>
+</body></html>

@@ -1,0 +1,59 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="css/style.css"><script src="config.js"></script><script src="js/core.js"></script>
+<title>Whiteout – Accueil Maître du jeu</title>
+<style>
+body{padding:20px}.wrap{max-width:980px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:14px 0}
+.tile{display:block;text-decoration:none;color:var(--txt);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;transition:transform .15s}
+.tile:hover{transform:translateY(-2px);border-color:var(--ice)}
+.tile b{display:block;font-size:1.1rem;margin:4px 0}
+.tile span{color:var(--mut);font-size:.9rem}
+h2{margin-top:28px}
+#testlog{font:13px ui-monospace,monospace;background:#06121d;border-radius:10px;padding:10px;border:1px solid var(--line);min-height:40px}
+.btn{width:auto;padding:10px 18px;font-size:1rem}
+</style></head><body><div class="wrap">
+<div class="kicker">Escape game · <span id="d"></span> min · 12–14 joueurs</div>
+<h1 style="font-size:2.4rem;letter-spacing:.3em">WHITEOUT</h1>
+<p class="muted" id="sub"></p>
+
+<h2>🎬 Pendant le jeu</h2>
+<div class="grid">
+  <a class="tile" href="tv.html"><div>📺</div><b>Terminal QG (télé)</b><span>Chrono, tempête, fragments, jokers, code final. À ouvrir en plein écran (F11) sur le PC relié à la télé.</span></a>
+  <a class="tile" href="maitre.html"><div>🎩</div><b>Télécommande MJ</b><span>Sur votre téléphone : intro, pause, temps, jokers, messages, secours.</span></a>
+  <a class="tile" href="balise.html"><div>📡</div><b>Balise (communication)</b><span>Sur une tablette ou un 2e PC dans le séjour.</span></a>
+</div>
+
+<h2>📱 Pages joueurs (via QR codes)</h2>
+<div class="grid">
+  <a class="tile" href="glacier-carnet.html"><b>❄ Glacier 1 · Carnet</b><span>Réponse : mot de 6 lettres</span></a>
+  <a class="tile" href="chasse.html?c=q9f"><b>❄ Glacier 3 · QR du balcon</b><span>5 QR : 1 bon, 4 leurres</span></a>
+  <a class="tile" href="sommet-morse.html"><b>⛰ Sommet 1 · Lampe Morse</b><span>Code du cadenas</span></a>
+  <a class="tile" href="sommet-boussole.html"><b>⛰ Sommet 2 · Boussole</b><span>HTTPS obligatoire</span></a>
+  <a class="tile" href="sommet-radio.html"><b>⛰ Sommet 3 · Radio</b><span>Fragment 2 en voix de synthèse</span></a>
+</div>
+
+<h2>🖨 À imprimer</h2>
+<div class="grid">
+  <a class="tile" href="imprimer/qrcodes.html"><b>Planche de QR codes</b><span>Renseignez l'adresse du site puis imprimez</span></a>
+  <a class="tile" href="imprimer/carnet.html"><b>Carnet + cartes sommets</b><span>Équipe Glacier</span></a>
+  <a class="tile" href="imprimer/manuel.html"><b>Manuel de la balise</b><span>2 pages, pour l'équipe isolée</span></a>
+  <a class="tile" href="imprimer/kit.html"><b>Kit</b><span>Morse, panorama, miroir, panneaux, fiche solutions MJ</span></a>
+</div>
+
+<h2>🔧 Préparation</h2>
+<div class="grid">
+  <a class="tile" href="outils.html"><b>Outils de personnalisation</b><span>Changer réponses, récompenses, canal</span></a>
+</div>
+<div class="card" style="max-width:none">
+  <b>Test de synchronisation</b> <i class="sync-dot"></i> <span class="muted">— ouvrez cette page sur 2 appareils et cliquez sur « Envoyer » : l'autre doit recevoir le message.</span>
+  <p><button class="btn" id="t">Envoyer un test</button> <span class="pill">mode : <span id="mode"></span></span></p>
+  <div id="testlog"></div>
+</div>
+</div>
+<script>
+const C = W.C; W.$('#d').textContent = C.dureeMinutes; W.$('#sub').textContent = C.sousTitre; W.$('#mode').textContent = W.Sync.mode;
+const lg = m => { const d = document.createElement('div'); d.textContent = new Date().toLocaleTimeString('fr-FR') + ' ' + m; W.$('#testlog').prepend(d); };
+W.listen(ev => lg('⬇ reçu : ' + ev.type + (ev.qui ? ' de ' + ev.qui : '')));
+W.$('#t').onclick = () => { W.send('test', { qui: navigator.userAgent.match(/(iPhone|Android|Windows|Mac)/)?.[0] || 'appareil' }); lg('⬆ envoyé'); };
+</script>
+</body></html>
