@@ -26,7 +26,7 @@ h1{font-family:"Brush Script MT","Segoe Script",cursive;font-size:34pt;margin:0 
 .noprint{max-width:186mm;margin:10px auto;font:13px sans-serif;background:#fff;padding:10px;border-radius:8px}
 </style></head><body>
 <div class="noprint">🖨 Imprimez en A4 couleur. Page 1 = carnet, page 2 = herbier (froissez-les, tachez-les de thé). Pages 3-4 = 6 cartes à découper et <b>plier en deux</b> (photo + nom devant, altitude au dos).
-Photos facultatives : placez <code>img/olan.jpg</code>, <code>img/rochebrune.jpg</code>… à côté de index.html (sinon un dessin s'affiche).</div>
+Photos facultatives : placez <code>img/taillante.jpg</code>, <code>img/heuvieres.jpg</code>, <code>img/chambeyron.jpg</code>, <code>img/mortice.jpg</code>, <code>img/eyssina.jpg</code>, <code>img/paneyron.jpg</code> dans le dossier img (sinon un dessin s'affiche).</div>
 
 <div class="page">
   <h1>Carnet d'expédition</h1>
@@ -45,13 +45,13 @@ Photos facultatives : placez <code>img/olan.jpg</code>, <code>img/rochebrune.jpg
 <div class="page"><div class="cards" id="c2"></div></div>
 
 <script>
-const S = [ // nom, altitude, date, souvenir  (ordre chronologique = O R A G E S)
-  ['Pic d\'Olan', '3 564 m', 'olan', '14 juillet 1979', 'Premier vrai sommet. Je n\'avais que 19 ans et des crampons trop grands.'],
-  ['Pic de Rochebrune', '3 320 m', 'rochebrune', '2 août 1983', 'Vue sur tout le Queyras. J\'ai juré de revenir vivre par ici.'],
+const S = [ // nom, altitude, image, date, souvenir  (ordre chronologique = C H A L E T)
+  ['Crête de la Taillante', '3 197 m', 'taillante', '14 juillet 1979', 'Premier vrai sommet. Je n\'avais que 19 ans et des crampons trop grands.'],
+  ['Pic des Heuvières', '3 271 m', 'heuvieres', '2 août 1983', 'Vue sur tout le Queyras. J\'ai juré de revenir vivre par ici.'],
   ['Aiguille de Chambeyron', '3 412 m', 'chambeyron', '21 juin 1988', 'Rocher pourri, orage à la descente. Plus jamais en juin.'],
-  ['Grande Casse', '3 855 m', 'grandecasse', '9 juillet 1994', 'La Vanoise sous un ciel parfait. Le glacier recule déjà…'],
-  ['Barre des Écrins', '4 102 m', 'ecrins', '30 juillet 2001', 'Enfin les 4000 ! Bivouac au refuge, nuit sans sommeil.'],
-  ['Le Sirac', '3 441 m', 'sirac', '17 août 2009', 'Dernière grande course. Mes genoux protestent, mon cœur non.']
+  ['La Mortice', '3 169 m', 'mortice', '9 juillet 1994', 'Ciel parfait au-dessus de l\'Ubaye. Le glacier recule déjà…'],
+  ['Eyssina', '2 837 m', 'eyssina', '30 juillet 2001', 'Juste au-dessus de Vars. J\'y monte depuis le chalet, sans même me presser.'],
+  ['Tête de Paneyron', '2 785 m', 'paneyron', '17 août 2009', 'Dernière grande course. Mes genoux protestent, mon cœur non.']
 ];
 const order = [3, 0, 5, 2, 4, 1];   // ordre d'affichage du journal (mélangé)
 document.getElementById('journal').innerHTML = order.map(i => `<div class="entry"><b>${S[i][3]}</b> — sommet à <b>${S[i][1]}</b><br>${S[i][4]}</div>`).join('');

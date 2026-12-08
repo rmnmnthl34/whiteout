@@ -30,7 +30,7 @@ window.CONFIG = {
 
   /* ---------------- ÉQUIPE GLACIER ---------------- */
   glacier: {
-    carnet: {"hash": "876c5e1a6f8b85ed7c5b7fb984dc4ec26353832d02660beba62b312ace7e6ccf", "reward": "x4SJM32anYR7yzCexawEZ+xvWCHeKcupsCnDLpn4uxL22hihn+cR8eD5MmrZJU4fDrdnVCdnnTbTJutXgcmJFyyaVxIB0DdaKbNlevtEVFfi1dJv8zp/67pqM3nr46mt4cF0cpKJgJAVnXMxZF53xfMpztHHfY9QlZSOTwg00m6njmbMF/aWMKRan4Y1/vIZ5NnSHX+KHPudomuQsJy7E4VLHfQBb1HlGw=="}
+    carnet: {"hash": "6715dadcc77b4cccba9c7646a16b9eea7475eb2033ba8f10bc402f2d3c3a5012", "reward": "jxPjrVZEfOz4oPPr5ksG/MJ0ZzyL53wkKDpC9f3UVTExc4C4Fmwx8RS0W/PoqXU4WroTqwLrtGHFkrxKBiqsDA6ZW68T5sAuql5yJJJsKBgxsRxWaEoLel9HNUtZGHKy4E5KzxJrEGriS/SnK7YcSwKc6LDQoyv5/ByYTsu3BuFXiiVY9DpD0S+PCqtd1BHkBD8jhC5wvB0zp0kdyMCTI1QPyMKjM8j1Fw=="}   // réponse : CHALET
   },
   chasse: {
     // identifiant du QR -> symbole affiché. Un seul "bon: true".
@@ -55,7 +55,7 @@ window.CONFIG = {
     tenue: 3,                     // secondes à tenir la visée
     reward: "ENiXyhV5HeZc4LEnRlUhzlXyFQUyICzVpQWdZQlxlpHq7KjkJL2g5K1WDlA1601yQpWeLYTJKJGMesnXv8trkAq8sWEHw1PQuNAoFGuz+HEF3DSCaSFFxmcITqnnyhiTmh6oZakYBAlD44UZisPM8ErPj7Z+KXThDtVEiXkHfN23PTCumsUHO20dU1TMtK/gNAQfknXj5mVNWwc3zBIKQM4R4CzMp2Oz6GDyPrCe9sjCrhYGq8fcKcWK7g=="
   },
-  panorama: [                     // carte imprimée (imprimer/kit.html). Caps à relever sur place.
+  panorama: [                     // carte imprimée (imprimer/kit.html).
     // Une seule "Tête" sur la carte : la Tête de l'Eyssina (la cible).
     // Les autres sommets sont des leurres : ajustez leurs caps si vous les voyez depuis le balcon.
     { nom: "Pic de la Font Sancte",  cap: 40 },
@@ -85,7 +85,7 @@ window.CONFIG = {
     glacier: {
       1: ["Chaque photo a une altitude au dos. Le carnet, lui, ne parle que d'altitudes…",
           "Associez chaque date du carnet à un sommet grâce à son altitude, puis classez du plus ancien au plus récent.",
-          "Prenez la 1re lettre de chaque sommet dans l'ordre chronologique : un mot de 6 lettres apparaît."],
+          "Prenez la 1re lettre de chaque sommet dans l'ordre chronologique : un mot de 6 lettres apparaît… là où vous êtes ce soir."],
       2: ["« Je voyais clair après une douche brûlante »… Quelle surface de la salle de bain réagit à la chaleur ?",
           "Porte fermée, faites couler l'eau chaude de la douche 2-3 minutes et observez le miroir.",
           "Le miroir révèle un symbole et une seule lettre. Gardez-les en tête pour le balcon."],

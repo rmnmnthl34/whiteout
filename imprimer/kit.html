@@ -77,7 +77,7 @@ table.sol th{background:#eee}
   <h1>Fiche solutions (configuration par défaut)</h1>
   <table class="sol">
     <tr><th>Étape</th><th>Solution</th><th>Récompense</th></tr>
-    <tr><td>Glacier 1 – Carnet</td><td>Ordre chrono : Olan, Rochebrune, Aiguille de Chambeyron, Grande Casse, Écrins, Sirac → <b>ORAGES</b></td><td>Piste vers le miroir</td></tr>
+    <tr><td>Glacier 1 – Carnet</td><td>Ordre chrono : Crête de la Taillante, Pic des Heuvières, Aiguille de Chambeyron, La Mortice, Eyssina, Tête de Paneyron → <b>CHALET</b></td><td>Piste vers le miroir</td></tr>
     <tr><td>Glacier 2 – Miroir</td><td>Douche chaude → <b>❄ E</b></td><td>Symbole + initiale du mot de passe</td></tr>
     <tr><td>Glacier 3 – Balcon</td><td>QR <b>Flocon</b> + seule fleur en E de l'herbier : <b>EDELWEISS</b> (4 leurres : −1 min chacun)</td><td><b>Fragment 1 = 38</b> (3 100 m)</td></tr>
     <tr><td>Sommet 1 – Morse</td><td id="smorse"></td><td>Ouvre la boîte : boussole + carte</td></tr>
@@ -93,7 +93,6 @@ table.sol th{background:#eee}
 const C = window.CONFIG, M = { A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.', G: '--.', H: '....', I: '..', J: '.---', K: '-.-', L: '.-..', M: '--', N: '-.', O: '---', P: '.--.', Q: '--.-', R: '.-.', S: '...', T: '-', U: '..-', V: '...-', W: '.--', X: '-..-', Y: '-.--', Z: '--..', 0: '-----', 1: '.----', 2: '..---', 3: '...--', 4: '....-', 5: '.....', 6: '-....', 7: '--...', 8: '---..', 9: '----.' };
 const order = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('');
 document.getElementById('morse').innerHTML = order.map(k => `<div><b>${k}</b><span>${M[k].replace(/\./g, '•').replace(/-/g, '▬')}</span></div>`).join('');
-// rose
 let s = '<circle r="160" fill="none" stroke="#5a4630" stroke-width="2"/><circle r="110" fill="none" stroke="#5a4630" stroke-dasharray="3 5"/>';
 for (let a = 0; a < 360; a += 10) { const r1 = a % 90 ? 152 : 140, x = Math.sin(a * Math.PI / 180), y = -Math.cos(a * Math.PI / 180); s += `<line x1="${x * r1}" y1="${y * r1}" x2="${x * 160}" y2="${y * 160}" stroke="#5a4630"/>`; }
 [['N', 0], ['E', 90], ['S', 180], ['O', 270]].forEach(([t, a]) => { const x = Math.sin(a * Math.PI / 180) * 125, y = -Math.cos(a * Math.PI / 180) * 125; s += `<text x="${x}" y="${y + 6}" text-anchor="middle" font-size="18" font-weight="700" fill="${t === 'N' ? '#a00' : '#3b2a18'}">${t}</text>`; });
