@@ -21,18 +21,17 @@ textarea,.in{width:100%;background:#06121d;color:var(--txt);border:1px solid var
   <input class="input" id="pin" type="password" inputmode="numeric" placeholder="Code MJ">
   <button class="btn" id="unl">Entrer</button>
 </div></div>
-
 <main class="card">
   <div class="kicker">Télécommande du QG <i class="sync-dot"></i></div>
   <div id="tm" title="Toucher pour resynchroniser">--:--</div>
   <div id="st"></div>
-
   <h2>Partie</h2>
   <div class="grid">
     <button class="btn sec" data-a="intro">▶ Intro</button>
     <button class="btn" data-a="start">⏱ Démarrer</button>
     <button class="btn sec" data-a="pause">⏸ Pause / reprise</button>
     <button class="btn sec" data-a="fermer">✖ Fermer fenêtres TV</button>
+    <button class="btn sec" data-a="alerte_balise" style="grid-column:span 2">📡 Lancer l'alerte « Épreuve de la balise »</button>
   </div>
   <h2>Temps</h2>
   <div class="grid3">
@@ -76,12 +75,12 @@ document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => mj('joker',
 W.$('#sendm').onclick = () => mj('message', { texte: W.$('#msg').value });
 W.$('#sendv').onclick = () => mj('message', { texte: W.$('#msg').value, voix: true });
 W.$('#sendf').onclick = () => mj('fragment', { n: +W.$('#fn').value, val: W.$('#fv').value, tag: W.$('#ft').value });
-W.$('#reset').onclick = () => { if (confirm('Réinitialiser toute la partie sur la télé ?')) mj('reset'); };
-
+W.$('#reset').onclick = () => { if (confirm('Réinitialiser toute la partie ?\n(télé + téléphones et balise connectés : leurs réponses seront effacées)')) mj('reset'); };
 let S = null;
 function log(m) { const d = document.createElement('div'); d.textContent = new Date().toLocaleTimeString('fr-FR') + ' · ' + m; W.$('#log').prepend(d); }
 const LBL = { etape: e => `${e.equipe} : étape ${e.fait} franchie`, fragment: e => `Fragment ${e.n} = ${e.val} (${e.equipe})`, fausse_piste: e => `Fausse piste (${e.code})`,
-  erreur_balise: e => `Erreur balise (${e.motif})`, module_ok: e => `Module balise ${e.total}/3`, victoire: () => '🏆 VICTOIRE', mj: e => `MJ → ${e.action}` };
+  erreur_balise: e => `Erreur balise (${e.motif})`, module_ok: e => `Module balise ${e.total}/3`, victoire: () => '🏆 VICTOIRE', mj: e => `MJ → ${e.action}`,
+  alerte_balise: () => '📡 Alerte « épreuve de la balise » affichée sur la télé', nouvelle_partie: () => '↺ Nouvelle partie : téléphones remis à zéro' };
 W.listen(ev => {
   if (ev.type === 'etat') { S = ev; S.rx = Date.now(); renderS(); return; }
   if (LBL[ev.type]) log(LBL[ev.type](ev));

@@ -18,23 +18,22 @@ input[type=range]{width:100%}
   <div class="kicker">⛰ Équipe Sommet · Énigme 1</div>
   <h1>🔦 La lampe du refuge</h1>
   <p>Chaque nuit de tempête, le Professeur envoyait un signal depuis la fenêtre de sa chambre. Ce signal a été enregistré.</p>
-  <p class="muted">Conseil : éteignez la lumière de la pièce.</p>
+  <p class="muted">Conseil : éteignez la lumière de la pièce et montez le volume du téléphone.</p>
   <button class="btn" id="start">▶ Rejouer le signal</button>
 </main>
 <div id="ui" class="hidden">
   <div class="lbl"><span>Vitesse</span><span id="spd"></span></div>
   <input type="range" id="speed" min="140" max="600" step="20">
   <div class="row">
-    <button class="btn sec" id="snd">🔇 Son : non</button>
+    <button class="btn sec" id="snd">🔊 Son : oui</button>
     <button class="btn sec" id="stop">⏹ Arrêter</button>
   </div>
 </div>
 <script>
 const C = W.C, lamp = W.$('#lamp');
-let unit = C.morse.uniteMs || 260, sound = false, run = 0, wake = null, loops = 0;
+let unit = C.morse.uniteMs || 260, sound = true, run = 0, wake = null, loops = 0;
 const sp = W.$('#speed'); sp.value = 740 - unit; // gauche = lent
 const upd = () => { unit = 740 - (+sp.value); W.$('#spd').textContent = unit + ' ms'; }; sp.oninput = upd; upd();
-
 function seq(msg) {             // [on(bool), durée en unités]
   const out = [];
   msg.toUpperCase().split(' ').forEach((word, wi) => {
@@ -48,14 +47,25 @@ function seq(msg) {             // [on(bool), durée en unités]
   return out;
 }
 const S = seq(C.morse.message);
-let osc = null;
-function light(on) {
-  lamp.classList.toggle('on', on);
-  if (sound) {
-    if (on && !osc) { const a = W.audio(); osc = a.createOscillator(); const g = a.createGain(); g.gain.value = .15; osc.frequency.value = 620; osc.connect(g).connect(a.destination); osc.start(); }
-    if (!on && osc) { osc.stop(); osc = null; }
-  }
+/* Bip : un oscillateur tourne en continu, on ouvre/ferme simplement son volume
+   (plus fiable et sans « clic » que de créer un son à chaque éclat). */
+let tone = null;
+function initTone() {
+  if (tone) { W.audio(); return; }
+  try {
+    const a = W.audio(), o = a.createOscillator(), g = a.createGain();
+    o.type = 'sine'; o.frequency.value = 700; g.gain.value = 0;
+    o.connect(g).connect(a.destination); o.start();
+    tone = { a, g };
+  } catch (e) { tone = null; }
 }
+function bip(on) {
+  if (!tone) return;
+  const t = tone.a.currentTime;
+  tone.g.gain.cancelScheduledValues(t);
+  tone.g.gain.setTargetAtTime(on && sound ? 0.35 : 0, t, 0.006);
+}
+function light(on) { lamp.classList.toggle('on', on); bip(on); }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function play(myRun) {
   while (myRun === run) {
@@ -67,13 +77,16 @@ async function play(myRun) {
   }
 }
 async function start() {
+  initTone();                                        // le son doit être activé pendant le toucher (exigence iPhone/Android)
   W.$('#intro').classList.add('hidden'); W.$('#ui').classList.remove('hidden');
   try { await document.documentElement.requestFullscreen(); } catch (e) {}
   try { wake = await navigator.wakeLock.request('screen'); } catch (e) {}
   run++; play(run);
 }
+function majSon() { W.$('#snd').textContent = sound ? '🔊 Son : oui' : '🔇 Son : non'; }
 W.$('#start').onclick = start;
 W.$('#stop').onclick = () => { run++; light(false); W.$('#ui').classList.add('hidden'); W.$('#intro').classList.remove('hidden'); try{document.exitFullscreen()}catch(e){} };
-W.$('#snd').onclick = e => { sound = !sound; W.audio(); e.target.textContent = sound ? '🔊 Son : oui' : '🔇 Son : non'; if (!sound && osc) { osc.stop(); osc = null; } };
+W.$('#snd').onclick = () => { sound = !sound; initTone(); if (!sound) bip(false); else if (lamp.classList.contains('on')) bip(true); majSon(); };
+majSon();
 </script>
 </body></html>

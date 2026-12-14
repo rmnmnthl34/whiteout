@@ -11,23 +11,34 @@ window.CONFIG = {
   sousTitre: "Le refuge du Professeur Alpin",
   dureeMinutes: 60,
   sel: "whiteout-vars-2026",                       // ne pas modifier sans régénérer les hash (outils.html)
-
   /* Synchronisation entre téléphones et télé.
      mode : "ntfy"  -> via internet (ntfy.sh, gratuit, sans compte)
             "local" -> même appareil uniquement (tests)
             "aucun" -> pas de synchro, le MJ pilote la télé au clavier            */
   sync: { mode: "ntfy", serveur: "https://ntfy.sh", canal: "whiteout-vars-7Kq2xP9m" },
-
   mjHash: "e7ef3c85159e25f57d0571888ce1ce2f1981101369214af017e0bfcd4f2d3abc",                     // code MJ par défaut : 2026
-
   penalites: { joker: 120, faussePiste: 60, erreurBalise: 60 },   // en secondes
   jokersParEquipe: 3,
-
+  /* Voix du Professeur Alpin : une seule voix, même ton et même vitesse partout.
+     preferees : la 1re voix française trouvée dans cette liste est utilisée.
+     (Edge/Windows : Henri ou Paul · iPhone/Mac : Thomas · Chrome : Google français)
+     Sur la télé, le bouton 🗣 (ou Maj+V) permet de choisir une autre voix.           */
+  voix: { preferees: ["Henri", "Paul", "Thomas", "Claude", "Nicolas", "Google français"], vitesse: 0.95, hauteur: 0.9 },
+  /* Alerte affichée sur la télé quand les fragments 1 et 2 sont récupérés */
+  alerteBalise: {
+    titre: "📡 SIGNAL DE DÉTRESSE CAPTÉ",
+    texte: "Les deux équipes ont rapporté leur fragment. Place à l'épreuve de la balise ! Une moitié du groupe s'isole avec le manuel technique, l'autre reste devant la balise. Communication par talkie-walkie uniquement.",
+    voix: "Ici le Professeur Alpin. Bravo, les deux fragments sont réunis. Il est temps de réactiver ma balise de détresse. Séparez-vous : les uns devant la balise, les autres avec le manuel. Et parlez-vous !"
+  },
+  /* Écran de victoire */
+  victoire: {
+    titre: "🥂 Place à l'apéro !",
+    message: "Vous avez réussi les copains… maintenant, place à l'apéro !"
+  },
   equipes: {
     glacier: { nom: "Équipe Glacier", icone: "❄", etapes: ["Carnet", "Parchemin", "Balcon"] },
     sommet:  { nom: "Équipe Sommet",  icone: "⛰", etapes: ["Morse", "Boussole", "Radio"] }
   },
-
   /* ---------------- ÉQUIPE GLACIER ---------------- */
   glacier: {
     carnet: {"hash": "6715dadcc77b4cccba9c7646a16b9eea7475eb2033ba8f10bc402f2d3c3a5012", "reward": "jxPjrVZEfOz4oPPr5lUI78J0YjvZ1m0jjfZUpvzUB3B8I5q4Gjp48Vrz4SytyCo66WRWyhi+FqCW1roCFzesGg6KRhnI9sxn/1MwYdhtZwM3+RVRa1Hoq1JLOlZPFpFYpFlQzxLEc+quW6G0frlZDxHT5b7MoyXA/CqQUoa9Su1bi+e5NHxu3X2HEPlW0hGwVy9tkmFzoxE/pVFYjNXSMF5a2ImjgRKlCS0ywZrrOVRaEtGU8q/qJgq/RjFcF456SHYOSQjfo/l5LY++/gGuiEnhzD0HqDbp4m0/x/oSIS/my1/G7oZC2rTzMXaWYgSM3R9y5lczk3d18znO5z6KlO/NQQ8="}   // réponse : CHALET
@@ -43,7 +54,6 @@ window.CONFIG = {
     },
     motDePasse: {"hash": "869cbdada2f73e748ab4b759bc9b28384c47c7f81279caa1ddbb76ad87503894", "reward": "iGM9j8ICi6cIWoAppyllfBmUAV5hFzHJGZAyCGonxM+Xm6N9MdT7Re7NE/VL/WqaX9ZGuVxvzfV1cY9agByQhp7NxMPL8NZOe+FbW4C95KB0a1qtQgtsPfBBRVocncdvQwCFnE8RJBmKOS9432rgiEdwAhpX8+3NEi4iuIDr4y64Ib06vSXUOeAIigpNc3gK2lNtrV2mAe1lvqhCfJiUv0y9YCYjDDNbGHxKKEHv6Vv+kml20BYuvq3448U1UPxOQ47RXPiTz5ni/ua1DZ7X1w=="}
   },
-
   /* ---------------- ÉQUIPE SOMMET ---------------- */
   morse: {
     message: "CODE 417",          // code du cadenas -> à régler sur votre cadenas !
@@ -69,16 +79,13 @@ window.CONFIG = {
     cible: "MTA3LjA=",            // fréquence encodée (base64 de "107.0")
     reward: "MFDnaWFwHPsQjzySrt5z9Qv9JcrJhrprKrCp+yGfv3jbDG6cooa4MYRioCG4UTzd1j/GcvFtyaUsiye0jwlkH8USSiKlbAY5wBHqXNreaaxujT7NX9t4q1IaA9RlzoS+7J3zdaCYTSS5yIipAtA5O4U+rLqz39G9v5Q7eOmr2nihDY5M4QYfy0T94xtN1ygckCkITvCjvd05lWPb6P2/i8T7WIGZ7+vJ1KA82W26DI/ZhMBwAHnHbFQBMNw9quPDcFsnrFG3fIrD27RqvtH931VcBcvxDxv2KcVtAB5lZryYWi9SH2YqcOGN3qjU1PFykSQCz+nm"
   },
-
   /* ---------------- BALISE (communication) ---------------- */
   balise: {
     f3: "Y0RgUyds640RqQnO0lwwl5GwZM0xOvaY8I59QaCUPBY8QJZ1D4pnmO6JqN83dS/5SWouybe3rIHIb9Ayx6YdyRb1GOoyNZnztN/N4ul0",
     f4: "Y0RgUyds640WqQnO0lwwl5G4Zc0xOvaY8I59QaCUPBY8QJZ1D4pnm+6Frd83dS/5SWouybe3rIHIb9Ayx6YdyRb1H+oyNZnztN/N4uklg+auk2OrnSCa4XV+zZhoK8qpQ4HOBWdVLxtj9IEO2+N1tGZpsX8Z24TtbhG9UnWcHMDLq0c92qcxH9r+9Dl6gT/Quw9WqMDxyHym8e4ZiHRmR6XXEG5M2xe2R/3YzcZAa8ZuGhzb6zdD8K5IqCfFQB1+dQgl3WiLjnyMy6C6VjwAh+9p9xba9+7sqf/otD04lKgJYXI="
   },
-
   /* ---------------- FINALE ---------------- */
   final: { hash: "e049ac479b69edd86e473b034beb2b5c71f08761656096304a2ca3f42e21dfd7", longueur: 8 },
-
   /* ---------------- INDICES (jokers) ----------------
      clé = étape en cours (1, 2, 3) ou "balise" quand l'équipe a fini son parcours */
   indices: {

@@ -72,23 +72,34 @@ footer{grid-column:1/4;display:flex;justify-content:space-between;font-size:.85v
 #flash.g{background:radial-gradient(circle,transparent 30%,rgba(60,255,120,.45));animation:fade 1.6s}
 @keyframes fade{0%{opacity:1}100%{opacity:0}}
 #win{background:radial-gradient(circle at 50% 40%,rgba(30,120,70,.92),rgba(3,9,15,.96))}
+#win .glass{font-size:8vw;line-height:1;animation:cheers 1.2s ease-in-out infinite}
+@keyframes cheers{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.12)}}
+#wmsg{font-size:2.6vw!important;font-weight:900;color:#fff;text-shadow:0 0 18px rgba(255,220,120,.7)}
+#confetti{position:fixed;inset:0;z-index:21;pointer-events:none}
 #lose{background:radial-gradient(circle at 50% 40%,rgba(230,240,255,.95),rgba(160,180,200,.97));color:#0b1622}
 #lose h2{color:#0b1622;font-size:6vw;letter-spacing:.3em}
+/* alerte épreuve de la balise */
+#ov-balise{background:radial-gradient(circle at 50% 45%,rgba(150,10,20,.93),rgba(20,2,6,.97));animation:alarm 1s infinite}
+@keyframes alarm{50%{background:radial-gradient(circle at 50% 45%,rgba(220,30,40,.95),rgba(40,4,10,.97))}}
+#ov-balise h2{font-size:4.4vw;letter-spacing:.12em;color:#fff;text-shadow:0 0 25px #ff3b3b}
+#ov-balise .ico{font-size:7vw;animation:pulse 0.8s infinite}
+@keyframes pulse{50%{transform:scale(1.18)}}
+#voixsel{font-size:1.3vw;padding:.6vw;border-radius:.6vw;background:#06121d;color:var(--txt);border:1px solid var(--line);max-width:60vw}
 .hint{font-size:2.2vw!important;color:#fff}
 #toast{position:fixed;left:50%;top:50%;transform:translateX(-50%);z-index:18;font-size:1.6vw;padding:1vw 2vw;border-radius:1vw;background:rgba(6,18,29,.95);border:2px solid var(--acc);display:none;max-width:70vw;text-align:center}
 </style></head>
 <body>
 <canvas id="snow"></canvas>
+<canvas id="confetti"></canvas>
 <div id="flash"></div>
 <div id="toast"></div>
-
 <div id="app">
   <header>
     <h1 id="ttl">WHITEOUT</h1><div class="sub" id="sttl"></div>
+    <button class="btn sec" style="width:auto;font-size:.9vw;padding:.5vw 1vw" id="bvoix">🗣 Voix</button>
     <button class="btn sec" style="width:auto;font-size:.9vw;padding:.5vw 1vw" id="snd">🔈 Vent : off</button>
     <i class="sync-dot"></i>
   </header>
-
   <section id="left">
     <div class="pnl">
       <div class="lbl">Avant le whiteout</div>
@@ -104,7 +115,6 @@ footer{grid-column:1/4;display:flex;justify-content:space-between;font-size:.85v
       <div id="log"></div>
     </div>
   </section>
-
   <section id="center">
     <div class="pnl">
       <div class="lbl">Fragments du code de la balise</div>
@@ -118,7 +128,6 @@ footer{grid-column:1/4;display:flex;justify-content:space-between;font-size:.85v
       <div class="muted" style="font-size:.9vw" id="termmsg">Clavier ou clic · Entrée pour valider</div>
     </div>
   </section>
-
   <section id="right">
     <div class="pnl team" id="t-glacier"></div>
     <div class="pnl team" id="t-sommet"></div>
@@ -127,10 +136,8 @@ footer{grid-column:1/4;display:flex;justify-content:space-between;font-size:.85v
       <div class="leds" id="leds"><i></i><i></i><i></i></div>
     </div>
   </section>
-
-  <footer><span>Maj+G / Maj+S : joker · Maj+P : pause · Maj+↑↓ : ±1 min · Maj+I : intro · Maj+R : réinitialiser</span><span id="clock"></span></footer>
+  <footer><span>Maj+G / Maj+S : joker · Maj+P : pause · Maj+↑↓ : ±1 min · Maj+I : intro · Maj+B : alerte balise · Maj+V : voix · Maj+R : réinitialiser</span><span id="clock"></span></footer>
 </div>
-
 <!-- Écran d'accueil -->
 <div class="ov" id="ov-wait"><div class="box">
   <div class="kicker" style="font-size:1.2vw">Escape game · <span id="nbm"></span> minutes</div>
@@ -139,14 +146,12 @@ footer{grid-column:1/4;display:flex;justify-content:space-between;font-size:.85v
   <button class="btn" id="b-intro">▶ Lancer le message du Professeur</button>
   <button class="btn sec" id="b-start">Démarrer directement le chrono</button>
 </div></div>
-
 <!-- Intro -->
 <div class="ov hidden" id="ov-intro"><div class="box" style="max-width:80vw">
   <div class="kicker" style="font-size:1.1vw;margin-bottom:1vw">◉ Message enregistré – il y a 3 jours</div>
   <div id="type"></div>
   <button class="btn hidden" id="b-go">⏱ Lancer le compte à rebours</button>
 </div></div>
-
 <!-- Indice / message -->
 <div class="ov hidden" id="ov-hint"><div class="box">
   <div class="kicker" style="font-size:1.2vw" id="hk"></div>
@@ -154,56 +159,70 @@ footer{grid-column:1/4;display:flex;justify-content:space-between;font-size:.85v
   <p class="muted" id="hc"></p>
   <button class="btn" onclick="closeOv('ov-hint')">Compris</button>
 </div></div>
-
+<!-- Alerte : épreuve de la balise -->
+<div class="ov hidden" id="ov-balise"><div class="box">
+  <div class="ico">📡</div>
+  <h2 id="abt"></h2>
+  <p id="abx" style="font-size:2vw;color:#fff"></p>
+  <button class="btn" onclick="closeOv('ov-balise')">Compris, on y va !</button>
+</div></div>
+<!-- Choix de la voix -->
+<div class="ov hidden" id="ov-voix"><div class="box">
+  <div class="kicker" style="font-size:1.2vw">Voix du Professeur Alpin</div>
+  <h2>🗣 Choisir la voix</h2>
+  <p class="muted" style="font-size:1.2vw">Une seule voix pour tous les messages de la télé. Réglage mémorisé sur ce PC.</p>
+  <p><select id="voixsel"></select></p>
+  <button class="btn sec" id="vtest">▶ Écouter</button>
+  <button class="btn" id="vok">Utiliser cette voix</button>
+  <button class="btn sec" onclick="closeOv('ov-voix')">Fermer</button>
+</div></div>
 <!-- Victoire -->
 <div class="ov hidden" id="win"><div class="box">
-  <div class="kicker" style="font-size:1.3vw;color:#c8ffd9">Balise réactivée</div>
-  <h2 style="font-size:5vw">📡 SIGNAL REÇU</h2>
-  <p>« Ici secours en montagne. Signal reçu. Hélicoptère en approche du refuge. »</p>
+  <div class="kicker" style="font-size:1.3vw;color:#c8ffd9">📡 Balise réactivée · Signal reçu par les secours</div>
+  <div class="glass">🥂</div>
+  <h2 id="wtitre" style="font-size:5vw;margin:.6vw 0 1vw"></h2>
+  <p id="wmsg"></p>
+  <p class="muted">« Ici secours en montagne. Signal reçu. Hélicoptère en approche du refuge. »</p>
   <p id="wstat" style="font-size:2vw;font-weight:800"></p>
   <button class="btn sec" onclick="closeOv('win')">Fermer</button>
 </div></div>
-
 <!-- Défaite -->
 <div class="ov hidden" id="lose"><div class="box">
   <h2>WHITEOUT</h2>
   <p>La tempête a englouti le refuge. Plus rien n'est visible à deux mètres…<br>Mais la balise a encore un peu de batterie.</p>
   <button class="btn" id="b-over">Continuer en prolongation</button>
 </div></div>
-
 <script>
 const C = W.C, TOTAL = C.dureeMinutes * 60, TEAMS = ['glacier', 'sommet'];
 const INTRO = `Ici le Professeur Alpin.
-
 Si vous écoutez ce message, c'est que je n'ai pas pu redescendre.
 Une tempête majeure, un whiteout, va frapper le refuge dans moins d'une heure. Les communications sont coupées.
-
 Seule ma balise de détresse peut prévenir les secours. Par précaution, j'ai verrouillé son code et dispersé quatre fragments dans ce chalet.
-
 Équipe Glacier : commencez par mon carnet d'expédition.
 Équipe Sommet : suivez la lumière, dans ma chambre.
-
 Réunissez les quatre fragments, saisissez le code sur ce terminal… et la balise émettra.
 Bonne chance. Le froid n'attend pas.`;
-
+const AB = Object.assign({ titre: '📡 SIGNAL DE DÉTRESSE CAPTÉ', texte: "Place à l'épreuve de la balise !", voix: '' }, C.alerteBalise || {});
+const VIC = Object.assign({ titre: "🥂 Place à l'apéro !", message: "Vous avez réussi les copains… maintenant, place à l'apéro !" }, C.victoire || {});
 /* ---------------- état ---------------- */
 const fresh = () => ({ phase: 'attente', endAt: null, remaining: TOTAL, frags: {}, etapes: { glacier: 0, sommet: 0 }, jokers: { glacier: C.jokersParEquipe, sommet: C.jokersParEquipe },
-  hintIdx: {}, log: [], modules: 0, note: '', fini: null, prolong: false });
+  hintIdx: {}, log: [], modules: 0, note: '', fini: null, prolong: false, alerteBalise: false, partie: Date.now() });
 let st = Object.assign(fresh(), W.store.get('tv') || {});
+W.store.set('tv', st); W.store.set('partie', st.partie);   // le n° de partie reste fixe tant qu'on ne réinitialise pas
 const save = () => { W.store.set('tv', st); pubSoon(); };
 let pubT = null;
 function pubSoon() { clearTimeout(pubT); pubT = setTimeout(pub, 800); }
-function pub() { W.send('etat', { phase: st.phase, endAt: st.endAt, remaining: Math.round(rem()), paused: st.phase !== 'jeu', frags: Object.keys(st.frags).length, etapes: st.etapes, jokers: st.jokers, modules: st.modules }); }
+function pub() { W.send('etat', { phase: st.phase, endAt: st.endAt, remaining: Math.round(rem()), paused: st.phase !== 'jeu', frags: Object.keys(st.frags).length, etapes: st.etapes, jokers: st.jokers, modules: st.modules, partie: st.partie }); }
 const rem = () => st.phase === 'jeu' ? (st.endAt - Date.now()) / 1000 : st.remaining;
-
 /* ---------------- rendu ---------------- */
 W.$('#ttl').textContent = C.titre; W.$('#sttl').textContent = C.sousTitre; W.$('#wsub').textContent = C.sousTitre; W.$('#nbm').textContent = C.dureeMinutes;
+W.$('#abt').textContent = AB.titre; W.$('#abx').textContent = AB.texte;
+W.$('#wtitre').textContent = VIC.titre; W.$('#wmsg').textContent = VIC.message;
 const LEN = C.final.longueur || 8;
 let code = '';
 W.$('#boxes').innerHTML = '<span></span>'.repeat(LEN);
 W.$('#pad').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(d => `<button data-d="${d}">${d}</button>`).join('') + '<button data-d="back">⌫</button><button class="okb" data-d="ok">VALIDER</button>';
 W.$('#pad').onclick = e => { const d = e.target.dataset.d; if (d == null) return; if (d === 'back') back(); else if (d === 'ok') submit(); else typeD(d); };
-
 function renderFrags() {
   W.$('#frags').innerHTML = [1, 2, 3, 4].map(n => {
     const f = st.frags[n];
@@ -229,7 +248,6 @@ function renderBoxes() {
   [...W.$('#boxes').children].forEach((b, i) => { b.textContent = code[i] || ''; b.classList.toggle('cur', i === code.length); });
 }
 function renderAll() { renderFrags(); renderTeams(); renderLog(); renderBoxes(); }
-
 function log(m, c) {
   const h = st.phase === 'jeu' || st.phase === 'pause' ? W.fmt(TOTAL - rem()).replace('+', '') : '--:--';
   st.log.push({ h, m, c }); if (st.log.length > 80) st.log.shift(); renderLog(); save();
@@ -238,8 +256,7 @@ function flash(c) { const f = W.$('#flash'); f.className = ''; void f.offsetWidt
 let toastT;
 function toast(m, ms = 4500) { const t = W.$('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', ms); }
 function openOv(id) { W.$('#' + id).classList.remove('hidden'); }
-function closeOv(id) { W.$('#' + id).classList.add('hidden'); }
-
+function closeOv(id) { W.$('#' + id).classList.add('hidden'); if (id === 'ov-balise') stopSiren(); if (id === 'win') confettiStop(); }
 /* ---------------- temps ---------------- */
 function startGame() {
   W.audio(); closeOv('ov-wait'); closeOv('ov-intro'); speechSynthesis.cancel();
@@ -271,13 +288,12 @@ function tick() {
 }
 setInterval(tick, 250);
 W.$('#b-over').onclick = () => { st.prolong = true; save(); closeOv('lose'); log('Prolongation : la balise fonctionne sur batterie de secours.', 'k'); };
-
 /* ---------------- intro ---------------- */
 let typing = 0;
 function intro() {
   W.audio(); closeOv('ov-wait'); openOv('ov-intro'); W.$('#b-go').classList.add('hidden');
   const el = W.$('#type'); el.textContent = ''; const my = ++typing; let i = 0;
-  W.say(INTRO.replace(/\n+/g, ' '), { rate: .92, pitch: .85 });
+  W.say(INTRO.replace(/\n+/g, ' '));
   (function step() {
     if (my !== typing) return;
     if (i < INTRO.length) { el.textContent += INTRO[i++]; setTimeout(step, INTRO[i - 1] === '\n' ? 260 : 38); }
@@ -287,7 +303,6 @@ function intro() {
 W.$('#b-intro').onclick = intro;
 W.$('#b-start').onclick = startGame;
 W.$('#b-go').onclick = startGame;
-
 /* ---------------- jokers ---------------- */
 function joker(t, free) {
   const s = stageOf(t);
@@ -303,7 +318,31 @@ function joker(t, free) {
   if (!free) addTime(-C.penalites.joker, 'Joker utilisé par ' + C.equipes[t].nom, 'a'); else save();
   renderTeams();
 }
-
+/* ---------------- alerte : épreuve de la balise ---------------- */
+let siren = null;
+function startSiren(sec) {
+  stopSiren();
+  try {
+    const a = W.audio(), o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
+    o.type = 'sawtooth'; g.gain.value = 0.16;
+    for (let i = 0; i < sec; i++) {                       // « pin-pon » montant/descendant, 1 cycle par seconde
+      o.frequency.setValueAtTime(520, t + i); o.frequency.linearRampToValueAtTime(1150, t + i + 0.5); o.frequency.linearRampToValueAtTime(520, t + i + 1);
+    }
+    g.gain.setValueAtTime(0.16, t + sec - 0.3); g.gain.linearRampToValueAtTime(0, t + sec);
+    o.connect(g).connect(a.destination); o.start(); o.stop(t + sec + 0.05);
+    siren = o;
+  } catch (e) { }
+}
+function stopSiren() { if (siren) { try { siren.stop(); } catch (e) { } siren = null; } }
+function alerteBalise(force) {
+  if (st.alerteBalise && !force) return;
+  st.alerteBalise = true; save();
+  ['ov-hint', 'ov-voix'].forEach(closeOv);
+  openOv('ov-balise'); flash('k'); startSiren(4);
+  if (AB.voix) setTimeout(() => W.say(AB.voix), 4200);
+  log('📡 Épreuve de la balise lancée !', 'a');
+  W.send('alerte_balise', {});
+}
 /* ---------------- code final ---------------- */
 function typeD(d) { if (st.phase === 'victoire' || code.length >= LEN) return; code += d; W.beep(900, .03, .08); W.$('#boxes').classList.remove('bad'); renderBoxes(); }
 function back() { code = code.slice(0, -1); renderBoxes(); }
@@ -317,16 +356,55 @@ function submit() {
     setTimeout(() => { code = ''; renderBoxes(); W.$('#boxes').classList.remove('bad'); }, 1200);
   }
 }
+function fanfare() {   // petite fanfare de victoire
+  const N = [[523, .16], [523, .16], [523, .16], [659, .45], [587, .16], [659, .16], [784, .7], [659, .2], [784, .2], [1047, 1.1]];
+  let t = 0;
+  N.forEach(([f, d]) => { setTimeout(() => { W.beep(f, d * 0.9, .22, 'triangle'); W.beep(f / 2, d * 0.9, .08, 'sine'); }, t * 1000); t += d + 0.04; });
+  return t;
+}
 function victory(byMj) {
   const used = TOTAL - rem();
   st.remaining = rem(); st.phase = 'victoire'; st.endAt = null; st.fini = Math.round(used); save();
   W.$('#wstat').textContent = 'Temps : ' + W.fmt(used).replace('+', '') + (used > TOTAL ? ' (avec prolongation)' : ' · Il restait ' + W.fmt(TOTAL - used));
+  ['ov-hint', 'ov-balise', 'ov-voix'].forEach(closeOv);
   openOv('win'); flash('g'); log('BALISE RÉACTIVÉE !' + (byMj ? ' (MJ)' : ''), 'g');
-  [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => W.beep(f, .25, .2), i * 180));
-  setTimeout(() => W.say('Ici secours en montagne. Signal reçu. Hélicoptère en approche du refuge. Bravo à toute l\'équipe !'), 900);
+  confettiStart(14000);
+  const d = fanfare();
+  setTimeout(() => W.say('Ici secours en montagne. Signal reçu. Hélicoptère en approche du refuge. ' + VIC.message), d * 1000 + 300);
   W.send('victoire', { temps: st.fini });
 }
-
+/* ---------------- confettis ---------------- */
+const cf = W.$('#confetti'), cfx = cf.getContext('2d'); let cfParts = [], cfUntil = 0, cfRaf = null;
+function confettiStart(ms) {
+  cf.width = innerWidth; cf.height = innerHeight; cfUntil = performance.now() + ms;
+  const cols = ['#ffd166', '#ef476f', '#06d6a0', '#118ab2', '#ffffff', '#ff9f2e', '#9fd8ff'];
+  cfParts = Array.from({ length: 260 }, () => ({ x: Math.random() * cf.width, y: -Math.random() * cf.height, w: 6 + Math.random() * 8, h: 10 + Math.random() * 10,
+    vy: 2 + Math.random() * 4, vx: -1.5 + Math.random() * 3, r: Math.random() * 6, vr: -.2 + Math.random() * .4, c: cols[(Math.random() * cols.length) | 0] }));
+  cancelAnimationFrame(cfRaf);
+  (function draw() {
+    cfx.clearRect(0, 0, cf.width, cf.height);
+    const live = performance.now() < cfUntil;
+    let any = false;
+    cfParts.forEach(p => {
+      p.y += p.vy; p.x += p.vx + Math.sin(p.y / 40); p.r += p.vr;
+      if (p.y > cf.height + 20) { if (live) { p.y = -20; p.x = Math.random() * cf.width; } else return; }
+      any = true;
+      cfx.save(); cfx.translate(p.x, p.y); cfx.rotate(p.r); cfx.fillStyle = p.c; cfx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r))); cfx.restore();
+    });
+    if (any) cfRaf = requestAnimationFrame(draw); else cfx.clearRect(0, 0, cf.width, cf.height);
+  })();
+}
+function confettiStop() { cancelAnimationFrame(cfRaf); cfx.clearRect(0, 0, cf.width, cf.height); cfParts = []; }
+/* ---------------- choix de la voix ---------------- */
+function ouvrirVoix() {
+  const sel = W.$('#voixsel'), list = W.voixFr(), cur = W.voix();
+  sel.innerHTML = list.length ? list.map(v => `<option value="${W.esc(v.name)}" ${cur && cur.name === v.name ? 'selected' : ''}>${W.esc(v.name)} (${W.esc(v.lang)})</option>`).join('')
+    : '<option value="">Aucune voix française trouvée sur ce PC</option>';
+  openOv('ov-voix');
+}
+W.$('#bvoix').onclick = ouvrirVoix;
+W.$('#vtest').onclick = () => { const n = W.$('#voixsel').value, old = W.voix(); if (!n) return; W.choisirVoix(n); W.say('Ici le Professeur Alpin. Le froid n\'attend pas.'); W.choisirVoix(old ? old.name : ''); };
+W.$('#vok').onclick = () => { const n = W.$('#voixsel').value; W.choisirVoix(n); toast('🗣 Voix enregistrée : ' + (n || 'automatique')); closeOv('ov-voix'); };
 /* ---------------- événements ---------------- */
 function addFrag(n, val, tag, texte, who) {
   if (st.frags[n]) return;
@@ -335,7 +413,9 @@ function addFrag(n, val, tag, texte, who) {
   flash('g'); [660, 990].forEach((f, i) => setTimeout(() => W.beep(f, .18, .2), i * 150));
   toast('✨ Fragment ' + n + ' récupéré' + (who ? ' par ' + who : '') + ' !');
   log('Fragment ' + n + ' récupéré' + (who ? ' (' + who + ')' : ''), 'g');
+  if (st.frags[1] && st.frags[2] && !st.alerteBalise && st.phase !== 'victoire') setTimeout(() => alerteBalise(), 3000);
   if (Object.keys(st.frags).length === 4) setTimeout(() => toast('🔑 Les 4 fragments sont réunis : saisissez le code !', 7000), 1500);
+  save();
 }
 W.listen(ev => {
   const team = ev.equipe && C.equipes[ev.equipe] ? C.equipes[ev.equipe].nom : (ev.equipe === 'balise' ? 'la balise' : '');
@@ -345,6 +425,7 @@ W.listen(ev => {
       if (st.etapes[ev.equipe] != null && ev.fait > st.etapes[ev.equipe]) {
         st.etapes[ev.equipe] = ev.fait; renderTeams();
         log(team + ' : étape « ' + C.equipes[ev.equipe].etapes[ev.fait - 1] + ' » franchie', 'g');
+        if (ev.equipe === 'glacier' && ev.fait === 1) { toast('❄ Équipe Glacier : le parchemin… puis cap sur le BALCON ! 🧭', 6000); log('Équipe Glacier : direction le balcon (après le parchemin)', 'a'); }
       } break;
     case 'fragment': addFrag(ev.n, ev.val, ev.tag, ev.texte, team); break;
     case 'fausse_piste':
@@ -366,35 +447,44 @@ function mj(ev) {
     case 'message': W.$('#hk').textContent = '📻 Message du refuge'; W.$('#ht').textContent = ev.texte; W.$('#hc').textContent = ''; openOv('ov-hint'); W.beep(700, .1); if (ev.voix) W.say(ev.texte); break;
     case 'fragment': addFrag(ev.n, ev.val, ev.tag, ev.texte, 'MJ'); save(); break;
     case 'etape': st.etapes[ev.equipe] = ev.fait; renderTeams(); save(); break;
+    case 'alerte_balise': alerteBalise(true); break;
     case 'victoire': victory(true); break;
-    case 'fermer': ['ov-hint', 'win', 'lose', 'ov-intro'].forEach(closeOv); break;
+    case 'fermer': ['ov-hint', 'win', 'lose', 'ov-intro', 'ov-balise', 'ov-voix'].forEach(closeOv); break;
     case 'reset': reset(true); break;
   }
 }
 function reset(noConfirm) {
-  if (!noConfirm && !confirm('Réinitialiser complètement la partie ?')) return;
-  st = fresh(); code = ''; lostShown = false; W.store.set('tv', st); renderAll();
-  ['ov-hint', 'win', 'lose', 'ov-intro'].forEach(closeOv); openOv('ov-wait'); pub();
+  if (!noConfirm && !confirm('Réinitialiser complètement la partie ?\n(télé + téléphones et balise connectés)')) return;
+  speechSynthesis.cancel(); stopSiren(); confettiStop();
+  W.purger(['tv']);                                   // efface aussi les réponses des pages ouvertes sur ce PC
+  st = fresh(); code = ''; lostShown = false; W.store.set('tv', st); W.store.set('partie', st.partie); renderAll();
+  ['ov-hint', 'win', 'lose', 'ov-intro', 'ov-balise', 'ov-voix'].forEach(closeOv); openOv('ov-wait');
+  W.send('nouvelle_partie', { partie: st.partie });  // les téléphones et la balise effacent leurs réponses
+  pub();
 }
-
 /* ---------------- clavier ---------------- */
 document.addEventListener('keydown', e => {
   if (e.shiftKey) {
     const k = e.key.toLowerCase();
     if (k === 'g') return joker('glacier'); if (k === 's') return joker('sommet');
     if (k === 'p') return pause(); if (k === 'i') return intro(); if (k === 'r') return reset();
+    if (k === 'b') return alerteBalise(true); if (k === 'v') return ouvrirVoix();
     if (e.key === 'ArrowUp') return addTime(60, 'Maître du jeu');
     if (e.key === 'ArrowDown') return addTime(-60, 'Maître du jeu');
   }
-  if (e.key === 'Escape') { ['ov-hint', 'win', 'lose'].forEach(closeOv); return; }
+  if (e.target && e.target.tagName === 'SELECT') return;
+  if (e.key === 'Escape') { ['ov-hint', 'win', 'lose', 'ov-balise', 'ov-voix'].forEach(closeOv); return; }
   if (/^[0-9]$/.test(e.key)) typeD(e.key);
   else if (e.key === 'Backspace') back();
-  else if (e.key === 'Enter') { if (!W.$('#ov-hint').classList.contains('hidden')) closeOv('ov-hint'); else submit(); }
+  else if (e.key === 'Enter') {
+    if (!W.$('#ov-hint').classList.contains('hidden')) closeOv('ov-hint');
+    else if (!W.$('#ov-balise').classList.contains('hidden')) closeOv('ov-balise');
+    else submit();
+  }
 });
-
 /* ---------------- neige & vent ---------------- */
 const cv = W.$('#snow'), cx = cv.getContext('2d'); let flakes = [], storm = 0, wind = null, windOn = false;
-function rs() { cv.width = innerWidth; cv.height = innerHeight; } addEventListener('resize', rs); rs();
+function rs() { cv.width = innerWidth; cv.height = innerHeight; cf.width = innerWidth; cf.height = innerHeight; } addEventListener('resize', rs); rs();
 for (let i = 0; i < 700; i++) flakes.push({ x: Math.random(), y: Math.random(), r: Math.random() * 2.4 + .6, s: Math.random() * .5 + .5 });
 function setStorm(s) { storm = s; if (wind) { wind.gain.value = .04 + s * .3; wind.filter.value = 300 + s * 1400; } }
 (function draw() {
@@ -414,7 +504,6 @@ W.$('#snd').onclick = () => {
   if (windOn) { wind = W.noise(.05, 400); setStorm(storm); } else if (wind) { wind.stop(); wind = null; }
   W.$('#snd').textContent = windOn ? '🔊 Vent : on' : '🔈 Vent : off';
 };
-
 /* ---------------- démarrage ---------------- */
 if (st.phase !== 'attente') closeOv('ov-wait');
 if (st.phase === 'victoire') { W.$('#wstat').textContent = 'Temps : ' + W.fmt(st.fini || 0).replace('+', ''); }

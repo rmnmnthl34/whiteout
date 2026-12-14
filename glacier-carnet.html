@@ -1,5 +1,14 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="theme-color" content="#07111c"><link rel="stylesheet" href="css/style.css"><script src="config.js"></script><script src="js/core.js"></script>
-<title>Carnet d'expédition</title></head>
+<title>Carnet d'expédition</title>
+<style>
+#go-balcon{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;
+  background:radial-gradient(circle at 50% 35%,#1d4a6e,#07111c 75%);animation:pop .4s}
+#go-balcon .big{font-size:5.5rem;line-height:1;animation:pulse 1.4s infinite}
+#go-balcon h1{font-size:2.2rem;letter-spacing:.08em;margin:14px 0 6px}
+#go-balcon ol{text-align:left;font-size:1.15rem;line-height:1.5;max-width:420px;margin:10px auto 22px;padding-left:1.4em}
+@keyframes pulse{50%{transform:scale(1.12)}}
+.cap{margin-top:14px;padding:12px 14px;border-radius:12px;border:2px solid var(--acc,#ffb347);background:rgba(255,179,71,.1);font-weight:700;text-align:center}
+</style></head>
 <body class="mobile">
 <main class="card">
   <div class="kicker">❄ Équipe Glacier · Énigme 1</div>
@@ -11,9 +20,26 @@
     <button class="btn" id="go">Valider</button>
   </div>
   <div id="out"></div>
+  <div id="cap" class="cap hidden">🧭 Prochaine destination : <b>le BALCON</b><br><span class="muted" style="font-weight:400">…mais faites d'abord parler le parchemin « Pas si blanche ».</span></div>
 </main>
+<div id="go-balcon" class="hidden">
+  <div class="big">🧭</div>
+  <h1>CAP SUR LE BALCON</h1>
+  <ol>
+    <li>Trouvez le <b>parchemin « Pas si blanche »</b> dans vos affaires et faites-le parler.</li>
+    <li>Rendez-vous sur le <b>BALCON</b> : ce qu'il révèle vous dira quel signal suivre.</li>
+  </ol>
+  <button class="btn" style="max-width:300px" onclick="this.parentNode.classList.add('hidden')">C'est parti !</button>
+</div>
 <script>
 W.puzzle({ id:'carnet', entry:W.C.glacier.carnet, input:'#rep', button:'#go', out:'#out', hideOnSolve:'#form',
-  onSolve:(r,a,fresh)=>{ if(fresh) W.send('etape',{equipe:'glacier',fait:1}); } });
+  onSolve:(r,a,fresh)=>{
+    W.$('#cap').classList.remove('hidden');
+    if(fresh){
+      W.send('etape',{equipe:'glacier',fait:1});
+      setTimeout(()=>{ W.$('#go-balcon').classList.remove('hidden'); W.vibrate([150,80,150,80,400]);
+        [523,659,784].forEach((f,i)=>setTimeout(()=>W.beep(f,.18,.25),i*170)); }, 1400);
+    }
+  } });
 </script>
 </body></html>
