@@ -11,7 +11,6 @@ window.BALISE = (function () {
   const VOY = /[AEIOU]/;
   const cnt = (w, c) => w.filter(x => x === c).length;
   const impair = s => (+s.slice(-1)) % 2 === 1;
-
   /* renvoie l'index (0-based) du fil à couper */
   function filACouper(w, serie) {
     const n = w.length, last = w[n - 1];
@@ -33,17 +32,18 @@ window.BALISE = (function () {
     if (cnt(w, 'rouge') === 0) return 5;
     return 3;
   }
-  /* "bref" ou "maintenir" */
+  /* "bref" (1 appui), "bref2" (2 appuis brefs), "bref3" (3 appuis brefs) ou "maintenir" */
   function actionBouton(couleur, texte, serie) {
-    if (couleur === 'bleu' && texte === 'ANNULER') return 'maintenir';
-    if (couleur === 'rouge' && texte === 'MAINTENIR') return 'bref';
-    if (texte === 'ÉMETTRE' && VOY.test(serie)) return 'maintenir';
-    if (couleur === 'blanc') return 'maintenir';
-    if (couleur === 'jaune' && !impair(serie)) return 'bref';
-    return 'maintenir';
+    if (couleur === 'bleu' && texte === 'ANNULER') return 'maintenir';      // cas 1
+    if (couleur === 'rouge' && texte === 'MAINTENIR') return 'bref';       // cas 2
+    if (texte === 'ÉMETTRE' && VOY.test(serie)) return 'bref2';             // cas 3
+    if (couleur === 'blanc') return 'maintenir';                            // cas 4
+    if (couleur === 'jaune' && !impair(serie)) return 'bref';              // cas 5
+    return 'bref3';                                                         // cas 6
   }
+  /* nombre d'appuis brefs attendus (0 = maintenir) */
+  function nbAppuis(action) { return { bref: 1, bref2: 2, bref3: 3 }[action] || 0; }
   function chiffreRelache(bande) { return bande === 'bleu' ? '4' : bande === 'jaune' ? '5' : '1'; }
-
   function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function generer(seed) {
     const r = rng(seed), pick = a => a[Math.floor(r() * a.length)];
@@ -63,5 +63,5 @@ window.BALISE = (function () {
     const bouton = { couleur: pick(['rouge', 'bleu', 'jaune', 'blanc']), texte: pick(['ANNULER', 'MAINTENIR', 'ÉMETTRE', 'ACTIVER']), bande: pick(['bleu', 'jaune', 'rouge', 'blanc']) };
     return { serie, fils, symboles: syms, ordre, bouton };
   }
-  return { COULEURS, COLONNES, filACouper, actionBouton, chiffreRelache, generer };
+  return { COULEURS, COLONNES, filACouper, actionBouton, nbAppuis, chiffreRelache, generer };
 })();
