@@ -12,63 +12,57 @@ ol{margin:0;padding-left:6mm}ol li{margin:1.5mm 0}
 .box{border:2px solid #111;padding:3mm 4mm;margin:3mm 0;background:#f4f4f4}
 table{border-collapse:collapse;margin:3mm auto}
 td{border:2px solid #111;width:16mm;height:13mm;text-align:center;font-size:20pt;font-family:"Segoe UI Symbol","Noto Sans Symbols","DejaVu Sans",sans-serif}
-th{font-size:10pt;padding:2mm}
-.warn{font-weight:700;color:#b00}
+th{font-size:10pt;padding:2mm;font-weight:normal}
+.warn{color:#b00}
 @media print{body{background:none}.page{margin:0;box-shadow:none}}
 </style></head><body>
 <div class="page">
   <h1>BALISE DE DÉTRESSE BD-7</h1>
   <div class="ref">Manuel technique de maintenance · usage strictement réservé à l'équipe isolée</div>
   <div class="box">
-    <b>Vous ne voyez pas la balise.</b> Vos coéquipiers, eux, la voient mais n'ont pas ce manuel.
-    Posez-leur des questions précises, lisez-leur les règles <u>dans l'ordre</u> : <b>la première règle qui s'applique est la bonne</b>.
+    Vous ne voyez pas la balise. Vos coéquipiers, eux, la voient mais n'ont pas ce manuel.
+    Posez-leur des questions précises, lisez-leur les règles <u>dans l'ordre</u> : la première règle qui s'applique est la bonne.
     <br><span class="warn">Chaque erreur coûte 1 minute. Après 3 erreurs, la balise génère de nouveaux modules.</span>
   </div>
-
   <h2>0 · NUMÉRO DE SÉRIE</h2>
-  <p>Affiché en haut de la balise, au format <b>ABC-123</b>. Notez-le immédiatement : plusieurs règles en dépendent.</p>
-  <ul><li>« <b>Voyelle</b> » = A, E, I, O ou U parmi les lettres.</li><li>« <b>Impair / pair</b> » = parité du <b>dernier chiffre</b>.</li></ul>
-
+  <p>Affiché en haut de la balise, au format ABC-123. Notez-le immédiatement : plusieurs règles en dépendent.</p>
+  <ul><li>« Voyelle » = A, E, I, O ou U parmi les lettres.</li><li>« Impair / pair » = parité du dernier chiffre.</li></ul>
   <h2>MODULE A · FILS</h2>
-  <p>Le module comporte 4, 5 ou 6 fils, numérotés de haut en bas. <b>Un seul</b> fil doit être coupé.</p>
+  <p>Le module comporte 4, 5 ou 6 fils, numérotés de haut en bas. Un seul fil doit être coupé.</p>
   <h3>4 fils</h3>
-  <ol><li>S'il n'y a aucun fil rouge → coupez le <b>3e fil</b>.</li>
-  <li>Sinon, si le dernier fil est jaune et qu'il y a plus d'un fil rouge → coupez le <b>1er fil</b>.</li>
-  <li>Sinon, s'il y a exactement un fil bleu → coupez le <b>fil bleu</b>.</li>
-  <li>Sinon → coupez le <b>2e fil</b>.</li></ol>
+  <ol><li>S'il n'y a aucun fil rouge → coupez le 3e fil.</li>
+  <li>Sinon, si le dernier fil est jaune et qu'il y a plus d'un fil rouge → coupez le 1er fil.</li>
+  <li>Sinon, s'il y a exactement un fil bleu → coupez le fil bleu.</li>
+  <li>Sinon → coupez le 2e fil.</li></ol>
   <h3>5 fils</h3>
-  <ol><li>Si le dernier fil est noir et que le numéro de série est impair → coupez le <b>4e fil</b>.</li>
-  <li>Sinon, s'il y a exactement un fil rouge et plus d'un fil jaune → coupez le <b>1er fil</b>.</li>
-  <li>Sinon, s'il n'y a aucun fil noir → coupez le <b>2e fil</b>.</li>
-  <li>Sinon → coupez le <b>1er fil</b>.</li></ol>
+  <ol><li>Si le dernier fil est noir et que le numéro de série est impair → coupez le 4e fil.</li>
+  <li>Sinon, s'il y a exactement un fil rouge et plus d'un fil jaune → coupez le 1er fil.</li>
+  <li>Sinon, s'il n'y a aucun fil noir → coupez le 2e fil.</li>
+  <li>Sinon → coupez le 1er fil.</li></ol>
   <h3>6 fils</h3>
-  <ol><li>S'il n'y a aucun fil jaune et que le numéro de série est impair → coupez le <b>3e fil</b>.</li>
-  <li>Sinon, s'il y a exactement un fil jaune et plus d'un fil blanc → coupez le <b>4e fil</b>.</li>
-  <li>Sinon, s'il n'y a aucun fil rouge → coupez le <b>dernier fil</b>.</li>
-  <li>Sinon → coupez le <b>4e fil</b>.</li></ol>
+  <ol><li>S'il n'y a aucun fil jaune et que le numéro de série est impair → coupez le 3e fil.</li>
+  <li>Sinon, s'il y a exactement un fil jaune et plus d'un fil blanc → coupez le 4e fil.</li>
+  <li>Sinon, s'il n'y a aucun fil rouge → coupez le dernier fil.</li>
+  <li>Sinon → coupez le 4e fil.</li></ol>
 </div>
-
 <div class="page">
   <h2>MODULE B · SYMBOLES</h2>
-  <p>Le module affiche <b>4 symboles</b>. Une <b>seule</b> colonne ci-dessous contient les 4.
-  Appuyez sur les 4 symboles dans l'ordre où ils apparaissent dans cette colonne, <b>de haut en bas</b>.
-  Une erreur remet la séquence à zéro.</p>
+  <p>Le module affiche des symboles. Appuyer sur tous, dans l'ordre où ils apparaissent dans la colonne de haut en bas. Une erreur remet la séquence à zéro !</p>
   <table id="tab"></table>
   <p style="font-size:9pt;color:#555">Astuce : faites décrire chaque symbole avec des mots simples (« une ancre », « un trident », « un yin-yang », « un bonhomme de neige »…).</p>
-
-  <h2>MODULE C · ÉMISSION (gros bouton)</h2>
-  <p>Notez la <b>couleur</b> du bouton et le <b>mot</b> écrit dessus. Appliquez la première règle valable :</p>
-  <ol><li>Bouton bleu marqué « ANNULER » → <b>maintenir</b>.</li>
-  <li>Bouton rouge marqué « MAINTENIR » → <b>appui bref</b> (appuyer et relâcher aussitôt).</li>
-  <li>Bouton marqué « ÉMETTRE » et numéro de série contenant une voyelle → <b>maintenir</b>.</li>
-  <li>Bouton blanc → <b>maintenir</b>.</li>
-  <li>Bouton jaune et numéro de série pair → <b>appui bref</b>.</li>
-  <li>Dans tous les autres cas → <b>maintenir</b>.</li></ol>
+  <h2>MODULE C · ÉMISSION</h2>
+  <p>Notez la couleur du bouton et le mot écrit dessus. Appliquez la première règle valable :</p>
+  <ol><li>Bouton bleu marqué « ANNULER » → maintenir.</li>
+  <li>Bouton rouge marqué « MAINTENIR » → appui bref (appuyer et relâcher aussitôt).</li>
+  <li>Bouton marqué « ÉMETTRE » et numéro de série contenant une voyelle → deux appuis brefs.</li>
+  <li>Bouton blanc → maintenir.</li>
+  <li>Bouton jaune et numéro de série pair → appui bref.</li>
+  <li>Dans tous les autres cas → trois appuis brefs.</li></ol>
   <h3>Si vous devez maintenir</h3>
-  <p>Gardez le bouton enfoncé : une <b>bande lumineuse</b> s'allume à droite. Relâchez quand le <b>chronomètre de la balise</b> affiche le chiffre indiqué, <b>à n'importe quelle position</b> :</p>
+  <p>Gardez le bouton enfoncé : une bande lumineuse s'allume à droite. Relâchez quand le chronomètre de la balise affiche le chiffre indiqué, à n'importe quelle position :</p>
   <table><tr><th>Bande bleue</th><th>Bande jaune</th><th>Autre couleur</th></tr>
   <tr><td style="font-size:16pt">4</td><td style="font-size:16pt">5</td><td style="font-size:16pt">1</td></tr></table>
-  <div class="box">Fin de maintenance : 2 modules stabilisés libèrent le <b>fragment 3</b>, les 3 modules libèrent le <b>fragment 4</b>.</div>
+  <div class="box">Fin de maintenance : 2 modules stabilisés libèrent le fragment 3, les 3 modules libèrent le fragment 4.</div>
 </div>
 <script>
 const cols = BALISE.COLONNES;
