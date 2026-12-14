@@ -4,7 +4,6 @@
 (function () {
   'use strict';
   const C = window.CONFIG;
-
   /* ---------- SHA-256 (pur JS, fonctionne aussi en HTTP) ---------- */
   const K = new Uint32Array(64);
   (function () {
@@ -42,7 +41,6 @@
   const hex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
   const sha = s => hex(sha256(te.encode(s)));
   const norm = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-
   function stream(key, n) {
     const out = new Uint8Array(n); let i = 0, blk = 0;
     while (i < n) { const b = sha256(te.encode(key + ':' + blk++)); for (let j = 0; j < 32 && i < n; j++) out[i++] = b[j]; }
@@ -50,7 +48,6 @@
   }
   const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const b64e = u => { let s = ''; u.forEach(x => s += String.fromCharCode(x)); return btoa(s); };
-
   function hashAnswer(ans, sel) { return sha('v|' + (sel || C.sel) + '|' + norm(ans)); }
   function check(ans, hash) { return !!norm(ans) && hashAnswer(ans) === hash; }
   function decrypt(b64, ans) {
@@ -65,7 +62,6 @@
     const k = stream('k|' + (sel || C.sel) + '|' + norm(ans), p.length);
     return b64e(p.map((x, i) => x ^ k[i]));
   }
-
   /* ---------- Synchronisation (ntfy.sh / local) ---------- */
   const Sync = (function () {
     const cfg = C.sync || {};
@@ -121,10 +117,19 @@
     if (mode !== 'ntfy') setTimeout(() => setStatus(mode === 'local' ? 'local' : 'off'), 0);
     return { send, listen, mode, url };
   })();
-
-  /* ---------- Audio & voix ---------- */
+  /* ---------- Audio ---------- */
   let actx = null;
-  function audio() { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); return actx; }
+  function audio() {
+    if (!actx) {
+      // iPhone : joue le son même si le téléphone est en mode silencieux (iOS 17+)
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
+      actx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (actx.state === 'suspended') actx.resume();
+    return actx;
+  }
+  // tout contact avec l'écran réveille le son s'il a été mis en veille par le navigateur
+  ['pointerdown', 'keydown', 'touchend'].forEach(t => document.addEventListener(t, () => { if (actx && actx.state === 'suspended') actx.resume(); }, { passive: true, capture: true }));
   function beep(freq = 660, dur = 0.15, vol = 0.2, type = 'sine') {
     try {
       const a = audio(), o = a.createOscillator(), g = a.createGain();
@@ -142,25 +147,70 @@
     src.connect(f).connect(g).connect(a.destination); src.start();
     return { gain: g.gain, filter: f.frequency, stop: () => { try { src.stop(); } catch (e) { } } };
   }
+  /* ---------- Voix unique du Professeur ----------
+     Même voix, même ton et même vitesse pour TOUS les messages (intro, radio, victoire…).
+     Réglages : CONFIG.voix. Choix manuel possible sur la télé (bouton 🗣 ou Maj+V). */
+  const VCFG = Object.assign({ preferees: ['Henri', 'Paul', 'Thomas', 'Claude', 'Nicolas', 'Google français'], vitesse: 0.95, hauteur: 0.9 }, C.voix || {});
+  const VKEY = 'wo:voix';
+  let voices = [], voixChoisie = null, sayRun = 0;
+  function chargerVoix() { try { voices = speechSynthesis.getVoices() || []; voixChoisie = null; } catch (e) { } }
+  if ('speechSynthesis' in window) {
+    chargerVoix();
+    if (speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', chargerVoix);
+    else speechSynthesis.onvoiceschanged = chargerVoix;
+  }
+  function voixFr() { return voices.filter(v => /^fr/i.test(v.lang)); }
+  function voix() {
+    if (voixChoisie) return voixChoisie;
+    const fr = voixFr(); if (!fr.length) return null;
+    let fav = null; try { fav = localStorage.getItem(VKEY); } catch (e) { }
+    let v = fav ? fr.find(x => x.name === fav) : null;
+    const frFR = fr.filter(x => /fr[-_]FR/i.test(x.lang));
+    if (!v) for (const p of VCFG.preferees) {
+      const q = String(p).toLowerCase();
+      v = frFR.find(x => x.name.toLowerCase().includes(q)) || fr.find(x => x.name.toLowerCase().includes(q));
+      if (v) break;
+    }
+    if (!v) v = frFR[0] || fr[0];
+    return (voixChoisie = v);
+  }
+  function choisirVoix(name) { try { name ? localStorage.setItem(VKEY, name) : localStorage.removeItem(VKEY); } catch (e) { } voixChoisie = null; }
   function say(text, opt = {}) {
-    if (!('speechSynthesis' in window)) { opt.onend && setTimeout(opt.onend, 2000); return false; }
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'fr-FR'; u.rate = opt.rate || 0.95; u.pitch = opt.pitch || 1; u.volume = opt.volume == null ? 1 : opt.volume;
-    const v = speechSynthesis.getVoices().find(v => /^fr/i.test(v.lang));
-    if (v) u.voice = v;
-    if (opt.onend) u.onend = opt.onend;
+    if (!('speechSynthesis' in window) || !text) { opt.onend && setTimeout(opt.onend, 2000); return false; }
+    // découpage en phrases : évite que les voix en ligne de Chrome/Edge se coupent sur les textes longs
+    const parts = String(text).replace(/\s+/g, ' ').match(/[^.!?…]+[.!?…]*/g) || [String(text)];
+    const chunks = []; let cur = '';
+    parts.forEach(p => { if (cur && (cur + p).length > 180) { chunks.push(cur); cur = p; } else cur += p; });
+    if (cur.trim()) chunks.push(cur);
+    const my = ++sayRun;
+    const fin = () => { if (my === sayRun && opt.onend) opt.onend(); };
+    function go() {
+      if (my !== sayRun) return;
+      const v = voix();
+      chunks.forEach((t, i) => {
+        const u = new SpeechSynthesisUtterance(t.trim());
+        if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'fr-FR';
+        u.rate = VCFG.vitesse; u.pitch = VCFG.hauteur; u.volume = opt.volume == null ? 1 : opt.volume;
+        if (i === chunks.length - 1) { u.onend = fin; u.onerror = e => { if (e && e.error !== 'interrupted' && e.error !== 'canceled') fin(); }; }
+        speechSynthesis.speak(u);
+      });
+    }
     if (!opt.queue) speechSynthesis.cancel();
-    speechSynthesis.speak(u);
+    if (voices.length) go();
+    else {     // voix pas encore chargées : on attend (max 0,8 s) pour ne pas partir avec une voix par défaut
+      let done = false; const g = () => { if (done) return; done = true; chargerVoix(); go(); };
+      if (speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', g, { once: true });
+      setTimeout(g, 800);
+    }
     return true;
   }
-  if ('speechSynthesis' in window) speechSynthesis.getVoices();
-
   /* ---------- Divers ---------- */
   const $ = (s, r = document) => r.querySelector(s);
+  const PREF = 'wo:' + C.sync.canal + ':';
   const store = {
-    get: (k, d) => { try { const v = localStorage.getItem('wo:' + C.sync.canal + ':' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-    set: (k, v) => { try { localStorage.setItem('wo:' + C.sync.canal + ':' + k, JSON.stringify(v)); } catch (e) { } },
-    del: k => { try { localStorage.removeItem('wo:' + C.sync.canal + ':' + k); } catch (e) { } }
+    get: (k, d) => { try { const v = localStorage.getItem(PREF + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: (k, v) => { try { localStorage.setItem(PREF + k, JSON.stringify(v)); } catch (e) { } },
+    del: k => { try { localStorage.removeItem(PREF + k); } catch (e) { } }
   };
   function fmt(sec) {
     const neg = sec < 0; sec = Math.abs(Math.round(sec));
@@ -169,7 +219,6 @@
   function vibrate(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) { } }
   function shake(el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
   function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
-
   function rewardHTML(r) {
     let h = '<div class="reward">';
     if (r.titre) h += '<div class="reward-t">' + esc(r.titre) + '</div>';
@@ -177,7 +226,6 @@
     if (r.val) h += '<div class="fragment"><span>FRAGMENT ' + esc(r.n || '') + '</span><b>' + esc(r.val) + '</b><small>' + esc(r.tag || '') + '</small></div>';
     return h + '</div>';
   }
-
   /* Énigme standard : champ + bouton + récompense chiffrée */
   function puzzle(o) {
     const inp = $(o.input), btn = $(o.button), out = $(o.out), key = 'solved:' + o.id;
@@ -203,10 +251,35 @@
     btn.addEventListener('click', go);
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
   }
-
   /* Code MJ (déblocage de secours) */
   function mjOK(code) { return check(code, C.mjHash); }
-
+  /* ---------- Nouvelle partie : remise à zéro des téléphones ----------
+     La télé attribue un numéro à chaque partie. Quand le MJ réinitialise, le numéro change :
+     chaque page ouverte (ou rouverte plus tard) efface ses réponses et se recharge. */
+  const estTV = /(^|\/)tv\.html$/i.test(location.pathname);
+  const estImpression = /\/imprimer\//i.test(location.pathname);
+  function purger(garder) {
+    garder = garder || [];
+    try {
+      Object.keys(localStorage).forEach(k => { if (k.startsWith(PREF) && !garder.includes(k.slice(PREF.length))) localStorage.removeItem(k); });
+      Object.keys(sessionStorage).forEach(k => { if (k !== 'mj') sessionStorage.removeItem(k); });
+    } catch (e) { }
+  }
+  function aDesDonnees() { try { return Object.keys(localStorage).some(k => k.startsWith(PREF) && k !== PREF + 'partie'); } catch (e) { return false; } }
+  let partieVue = +store.get('partie', 0);     // n° de partie connu au chargement de la page
+  function surPartie(id) {
+    id = +id;
+    if (!id || id <= partieVue || estTV || estImpression) return;
+    const efface = partieVue > 0 || aDesDonnees();
+    partieVue = id;
+    if (efface) purger(['tv', 'partie']);      // 'tv' : ne jamais toucher l'état de la télé si elle tourne sur le même PC
+    if (+store.get('partie', 0) < id) store.set('partie', id);
+    if (efface) location.reload();
+  }
+  if (!estImpression) {
+    Sync.listen(ev => { if ((ev.type === 'etat' || ev.type === 'nouvelle_partie') && ev.partie) surPartie(ev.partie); });
+    if (!estTV && Sync.mode !== 'aucun') setTimeout(() => Sync.send('ping', {}), 2500);   // demande le n° de partie à la télé
+  }
   /* Indicateur de synchro dans les pages */
   document.addEventListener('DOMContentLoaded', () => {
     if (!document.querySelector('.sync-dot') && !document.body.classList.contains('print')) {
@@ -214,13 +287,11 @@
     }
     document.querySelectorAll('.sync-dot').forEach(d => d.dataset.s = Sync.mode === 'ntfy' ? 'attente' : (Sync.mode === 'local' ? 'local' : 'off'));
   });
-
   const MORSE = {
     A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.', G: '--.', H: '....', I: '..', J: '.---', K: '-.-', L: '.-..', M: '--',
     N: '-.', O: '---', P: '.--.', Q: '--.-', R: '.-.', S: '...', T: '-', U: '..-', V: '...-', W: '.--', X: '-..-', Y: '-.--', Z: '--..',
     0: '-----', 1: '.----', 2: '..---', 3: '...--', 4: '....-', 5: '.....', 6: '-....', 7: '--...', 8: '---..', 9: '----.'
   };
-
   window.W = { C, sha, sha256, norm, hashAnswer, check, decrypt, encrypt, Sync, send: Sync.send, listen: Sync.listen,
-    beep, noise, say, audio, $, store, fmt, vibrate, shake, esc, rewardHTML, puzzle, mjOK, MORSE };
+    beep, noise, say, audio, voix, voixFr, choisirVoix, purger, $, store, fmt, vibrate, shake, esc, rewardHTML, puzzle, mjOK, MORSE };
 })();
