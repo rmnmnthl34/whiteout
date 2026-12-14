@@ -20,7 +20,7 @@ Site : https://rmnmnthl34.github.io/whiteout/
 | `imprimer/qrcodes.html` | Planche de 11 QR codes | Impression |
 | `imprimer/carnet.html` | Carnet + herbier + 6 cartes sommets à plier | Impression couleur |
 | `imprimer/manuel.html` | Manuel de la balise (2 pages) | Impression |
-| `imprimer/kit.html` | Morse, panorama, miroir, panneaux, **fiche solutions** | Impression |
+| `imprimer/kit.html` | Morse, panorama, **parchemin « Pas si blanche »** + sa préparation, panneaux, **fiche solutions** | Impression |
 | `outils.html` | Changer réponses / récompenses / canal | PC |
 | `config.js` | Tous les réglages | – |
 
@@ -38,21 +38,21 @@ Par défaut (`sync.mode: "ntfy"`), les pages échangent de petits messages via *
 
 ---
 
-## 3. Préparation sur place (≈ 1 h avant)
+## 3. Préparation
 
-**Matériel :** PC + câble HDMI · tablette (balise) · 2 talkies-walkies (ou appel téléphone) · 1 cadenas à 3 chiffres + boîte · 2 lampes frontales · pochettes plastiques · ruban adhésif · savon liquide · thé (vieillir le carnet).
+**Matériel :** PC + câble HDMI · tablette (balise) · 2 talkies-walkies (ou appel téléphone) · 1 cadenas à 3 chiffres + boîte · 2 lampes frontales · pochettes plastiques · ruban adhésif · 1 citron + coton-tiges · sèche-cheveux · ficelle · thé (vieillir le carnet).
 
 1. **Wi-Fi du chalet** : vérifiez-le, et prévoyez un partage de connexion en secours.
 2. **Cadenas** : réglez-le sur **417** (ou modifiez `morse.message` dans `config.js`).
-3. **Boussole** : cible = **Tête de l'Eyssina à 162°** (déjà réglée). Les autres sommets de la carte sont des leurres : ajustez leurs caps dans `panorama` si besoin.
-4. **Miroir** : écrivez en grand `❄ E` au savon (voir `imprimer/kit.html`) et testez avec la douche.
+3. **Boussole** : cible = **Tête de l'Eyssina à 162°** (déjà réglée). Les autres sommets de la carte sont des leurres.
+4. **Parchemin « Pas si blanche » (la veille)** : imprimez-le en couleur sur papier blanc fin (`imprimer/kit.html`, page 4). Sous le poème, écrivez en grand `❄ E` + un balcon et une flèche au jus de citron (coton-tige, 2 couches), laissez sécher. Testez un brouillon au sèche-cheveux et préparez **2 exemplaires**. Ne vieillissez que les bords (pas de thé sur la zone écrite). Pas de bougie ni de flamme. **Ne prononcez jamais le mot « citron » devant les joueurs.**
 5. **QR codes** : `imprimer/qrcodes.html` → imprimez → plastifiez ceux du balcon.
 
 | Où | Quoi |
 |---|---|
 | Séjour | Télé (`tv.html`), tablette (`balise.html`), QR **Radio** caché dans un coin |
-| Chambre 1 (Glacier) | Enveloppe : carnet + herbier + 6 cartes sommets (mélangées) + QR **Carnet** |
-| Salle de bain | Miroir préparé |
+| Chambre 1 (Glacier) | Enveloppe : carnet + herbier + 6 cartes sommets (mélangées) + **parchemin roulé** + QR **Carnet** |
+| Salle de bain | **Sèche-cheveux** branché, rangé à sa place habituelle |
 | Balcon 1 | 5 QR (Étoile, Sapin, **Flocon**, Lune, Piolet) cachés (pots, rambarde, neige) |
 | Chambre 2 (Sommet) | QR **Lampe** sur la porte · aide-mémoire Morse dans un livre · boîte à cadenas contenant la carte panorama + QR **Boussole** |
 | Balcon 2 | Rien : c'est le lieu de la visée |
@@ -70,14 +70,16 @@ Par défaut (`sync.mode: "ntfy"`), les pages échangent de petits messages via *
 **Pénalités** : joker −2 min · fausse piste −1 min · erreur balise −1 min.
 **Raccourcis télé** : `Maj+G` / `Maj+S` joker · `Maj+P` pause · `Maj+↑/↓` ±1 min · `Maj+I` intro · `Maj+R` réinitialiser · `Échap` fermer une fenêtre.
 
+> L'étape « Parchemin » n'a pas de page web : elle est validée sur la télé dès que l'équipe Glacier scanne un QR du balcon.
+
 ---
 
 ## 5. Solutions MJ
 
 | Étape | Solution | Récompense |
 |---|---|---|
-| Glacier 1 | Crête de la Taillante (1979) → Pic des Heuvières (1983) → Aiguille de Chambeyron (1988) → La Mortice (1994) → Eyssina (2001) → Tête de Paneyron (2009) = **CHALET** | Piste « miroir » |
-| Glacier 2 | Douche chaude → **❄ E** | Symbole + initiale |
+| Glacier 1 | Crête de la Taillante (1979) → Pic des Heuvières (1983) → Aiguille de Chambeyron (1988) → La Mortice (1994) → Eyssina (2001) → Tête de Paneyron (2009) = **CHALET** | Note : un parchemin « pas si blanc » dort dans les affaires |
+| Glacier 2 | Rébus 👣 6 ⚪ = « Pas si blanche » + poème → chaleur (sèche-cheveux) → **❄ E** + flèche balcon | Symbole + initiale |
 | Glacier 3 | QR **Flocon** + seule fleur en E de l'herbier : `EDELWEISS` | **F1 = 38** (3 100 m) |
 | Sommet 1 | Morse « CODE 417 » → cadenas **417** | Boîte : carte + QR Boussole |
 | Sommet 2 | Seule « Tête » de la carte : Tête de l'Eyssina → viser **162°** (±12°) 3 s | Refuge 2 140 m, ÷ 20 |

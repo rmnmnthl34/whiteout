@@ -24,13 +24,13 @@ window.CONFIG = {
   jokersParEquipe: 3,
 
   equipes: {
-    glacier: { nom: "Équipe Glacier", icone: "❄", etapes: ["Carnet", "Miroir", "Balcon"] },
+    glacier: { nom: "Équipe Glacier", icone: "❄", etapes: ["Carnet", "Parchemin", "Balcon"] },
     sommet:  { nom: "Équipe Sommet",  icone: "⛰", etapes: ["Morse", "Boussole", "Radio"] }
   },
 
   /* ---------------- ÉQUIPE GLACIER ---------------- */
   glacier: {
-    carnet: {"hash": "6715dadcc77b4cccba9c7646a16b9eea7475eb2033ba8f10bc402f2d3c3a5012", "reward": "jxPjrVZEfOz4oPPr5ksG/MJ0ZzyL53wkKDpC9f3UVTExc4C4Fmwx8RS0W/PoqXU4WroTqwLrtGHFkrxKBiqsDA6ZW68T5sAuql5yJJJsKBgxsRxWaEoLel9HNUtZGHKy4E5KzxJrEGriS/SnK7YcSwKc6LDQoyv5/ByYTsu3BuFXiiVY9DpD0S+PCqtd1BHkBD8jhC5wvB0zp0kdyMCTI1QPyMKjM8j1Fw=="}   // réponse : CHALET
+    carnet: {"hash": "6715dadcc77b4cccba9c7646a16b9eea7475eb2033ba8f10bc402f2d3c3a5012", "reward": "jxPjrVZEfOz4oPPr5lUI78J0YjvZ1m0jjfZUpvzUB3B8I5q4Gjp48Vrz4SytyCo66WRWyhi+FqCW1roCFzesGg6KRhnI9sxn/1MwYdhtZwM3+RVRa1Hoq1JLOlZPFpFYpFlQzxLEc+quW6G0frlZDxHT5b7MoyXA/CqQUoa9Su1bi+e5NHxu3X2HEPlW0hGwVy9tkmFzoxE/pVFYjNXSMF5a2ImjgRKlCS0ywZrrOVRaEtGU8q/qJgq/RjFcF456SHYOSQjfo/l5LY++/gGuiEnhzD0HqDbp4m0/x/oSIS/my1/G7oZC2rTzMXaWYgSM3R9y5lczk3d18znO5z6KlO/NQQ8="}   // réponse : CHALET
   },
   chasse: {
     // identifiant du QR -> symbole affiché. Un seul "bon: true".
@@ -86,11 +86,11 @@ window.CONFIG = {
       1: ["Chaque photo a une altitude au dos. Le carnet, lui, ne parle que d'altitudes…",
           "Associez chaque date du carnet à un sommet grâce à son altitude, puis classez du plus ancien au plus récent.",
           "Prenez la 1re lettre de chaque sommet dans l'ordre chronologique : un mot de 6 lettres apparaît… là où vous êtes ce soir."],
-      2: ["« Je voyais clair après une douche brûlante »… Quelle surface de la salle de bain réagit à la chaleur ?",
-          "Porte fermée, faites couler l'eau chaude de la douche 2-3 minutes et observez le miroir.",
-          "Le miroir révèle un symbole et une seule lettre. Gardez-les en tête pour le balcon."],
-      3: ["Tous les QR codes du balcon ne mènent pas au Professeur. Seul le symbole vu sur le miroir compte.",
-          "La lettre du miroir est une initiale. Cherchez dans l'herbier du carnet le seul mot qui commence par elle.",
+      2: ["Déchiffrez d'abord le titre du parchemin : un pas, un six, une pastille blanche… La page n'est « pas si blanche » qu'elle en a l'air.",
+          "Deux caractères y dorment, écrits avec une encre invisible. Quel élément fait apparaître une encre cachée ? Pensez au feu… sans flamme.",
+          "Il faut de la chaleur : prenez le sèche-cheveux de la salle de bain, au plus chaud, et balayez tout le parchemin pendant 2 à 3 minutes."],
+      3: ["Tous les QR codes du balcon ne mènent pas au Professeur. Seul le symbole révélé sur le parchemin compte.",
+          "La lettre révélée est une initiale. Cherchez dans l'herbier du carnet le seul mot qui commence par elle.",
           "Le bon QR code porte un flocon ❄. Le mot de passe est la seule fleur de l'herbier qui commence par E."]
     },
     sommet: {
