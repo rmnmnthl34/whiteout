@@ -28,6 +28,8 @@ body{padding:16px}
 .big{width:190px;height:190px;border-radius:50%;border:6px solid #0c1218;font:900 1.4rem system-ui;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;box-shadow:0 8px 0 #000,inset 0 -8px 20px rgba(0,0,0,.3)}
 .big:active,.big.down{transform:translateY(6px);box-shadow:0 2px 0 #000}
 .strip{width:26px;height:190px;border-radius:8px;background:#111;border:3px solid #0c1218}
+.taps{display:flex;gap:8px;justify-content:center;height:14px;margin-top:-6px}
+.taps i{width:14px;height:14px;border-radius:50%;background:#ffd34d;box-shadow:0 0 8px #ffd34d}
 .frags{margin-top:16px;display:flex;gap:12px;flex-wrap:wrap}
 .frags .fragment{flex:1;min-width:220px}
 .boom{position:fixed;inset:0;background:rgba(160,0,10,.55);z-index:40;pointer-events:none;animation:fade .7s forwards}
@@ -42,7 +44,6 @@ body{padding:16px}
   <p class="muted">Chaque erreur coûte 1 minute. 3 erreurs : la balise se réinitialise.</p>
   <button class="btn" id="go">Mettre la balise sous tension</button>
 </div></div>
-
 <div class="top">
   <h1>📡 Balise de détresse <i class="sync-dot"></i></h1>
   <div>N° de série <span class="serial" id="serial">---</span></div>
@@ -53,15 +54,15 @@ body{padding:16px}
   <section class="mod" id="m0"><i class="led"></i><h2>MODULE A · FILS</h2><div class="wires" id="wires"></div></section>
   <section class="mod" id="m1"><i class="led"></i><h2>MODULE B · SYMBOLES</h2><div class="keys" id="keys"></div></section>
   <section class="mod" id="m2"><i class="led"></i><h2>MODULE C · ÉMISSION</h2>
-    <div class="bwrap"><button class="big" id="big"></button><div class="strip" id="strip"></div></div></section>
+    <div class="bwrap"><button class="big" id="big"></button><div class="strip" id="strip"></div></div>
+    <div class="taps" id="taps"></div></section>
 </div>
 <div class="frags" id="frags"></div>
-
 <script>
 const B = window.BALISE, C = W.C;
 let S = W.store.get('balise') || null;   // {seed, ok:[..3], strikes}
-let G, endAt = null, pressed = [], holdT = null, downAt = 0;
-
+let G, endAt = null, pressed = [], holdT = null, downAt = 0, taps = 0, tapT = null;
+const TAP_PAUSE = 1100;                  // ms sans nouvel appui = fin de la série d'appuis brefs
 function newGame(keepOk) {
   S = { seed: (Math.random() * 1e9) | 0, ok: keepOk ? S.ok : [false, false, false], strikes: 0 };
   W.store.set('balise', S); render();
@@ -83,6 +84,7 @@ function render() {
   const big = W.$('#big'); big.textContent = G.bouton.texte;
   big.style.background = B.COULEURS[G.bouton.couleur]; big.style.color = ['jaune', 'blanc'].includes(G.bouton.couleur) ? '#111' : '#fff';
   W.$('#strip').style.background = '#111';
+  resetTaps();
   S.ok.forEach((v, i) => W.$('#m' + i).classList.toggle('ok', v));
   W.$('#strikes').querySelectorAll('span').forEach((s, i) => s.classList.toggle('x', i < S.strikes));
   showFrags();
@@ -126,10 +128,18 @@ function pressKey(s, el) {
     if (pressed.length === 4) solve(1);
   } else { pressed = []; W.$('#keys').querySelectorAll('.key').forEach(k => k.classList.remove('on')); strike('symbole'); }
 }
-// bouton
+// bouton : appui(s) bref(s) ou maintien
 const big = W.$('#big');
+function resetTaps() { clearTimeout(tapT); taps = 0; W.$('#taps').innerHTML = ''; }
+function endTaps() {          // série d'appuis brefs terminée : on vérifie le nombre
+  const need = B.nbAppuis(B.actionBouton(G.bouton.couleur, G.bouton.texte, G.serie)), n = taps;
+  resetTaps();
+  if (S.ok[2]) return;
+  if (need && n === need) solve(2); else strike('bouton');
+}
 function down(e) {
   e.preventDefault(); if (S.ok[2] || downAt) return;
+  clearTimeout(tapT);
   downAt = performance.now(); big.classList.add('down');
   holdT = setTimeout(() => { W.$('#strip').style.background = B.COULEURS[G.bouton.bande]; W.$('#strip').style.boxShadow = '0 0 16px ' + B.COULEURS[G.bouton.bande]; }, 600);
 }
@@ -138,13 +148,19 @@ function up(e) {
   const dur = performance.now() - downAt; downAt = 0; clearTimeout(holdT); big.classList.remove('down');
   W.$('#strip').style.background = '#111'; W.$('#strip').style.boxShadow = 'none';
   const need = B.actionBouton(G.bouton.couleur, G.bouton.texte, G.serie);
-  if (need === 'bref') { if (dur < 600) solve(2); else strike('bouton'); return; }
-  if (dur < 600) { strike('bouton'); return; }
+  if (dur < 600) {                                   // appui bref : on compte
+    taps++; W.beep(760, .05, .15);
+    W.$('#taps').innerHTML = '<i></i>'.repeat(taps);
+    tapT = setTimeout(endTaps, TAP_PAUSE);
+    return;
+  }
+  // appui long
+  const hadTaps = taps; resetTaps();
+  if (need !== 'maintenir' || hadTaps) { strike('bouton'); return; }
   const digit = B.chiffreRelache(G.bouton.bande);
   if (W.$('#clock').textContent.includes(digit)) solve(2); else strike('bouton');
 }
 big.addEventListener('pointerdown', down); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
-
 // horloge : synchronisée sur la télé si possible
 let localEnd = Date.now() + 20 * 60000, pausedRem = null;
 W.listen(ev => { if (ev.type !== 'etat') return; if (ev.endAt && !ev.paused) { endAt = ev.endAt; pausedRem = null; } else if (ev.remaining != null) pausedRem = ev.remaining; });
@@ -152,7 +168,6 @@ setInterval(() => {
   let rem = pausedRem != null ? pausedRem : ((endAt || localEnd) - Date.now()) / 1000;
   W.$('#clock').textContent = W.fmt(Math.abs(rem)).replace('+', '');
 }, 250);
-
 W.$('#go').onclick = () => { W.audio(); W.$('#startov').remove(); if (!S) newGame(false); else render(); W.send('ping', {}); };
 if (S) render();
 </script>

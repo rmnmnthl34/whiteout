@@ -202,6 +202,7 @@ Seule ma balise de détresse peut prévenir les secours. Par précaution, j'ai v
 Équipe Sommet : suivez la lumière, dans ma chambre.
 Réunissez les quatre fragments, saisissez le code sur ce terminal… et la balise émettra.
 Bonne chance. Le froid n'attend pas.`;
+const TYPE_MS = 76, TYPE_NL_MS = 520;   // vitesse d'écriture de l'intro (ms par caractère / à chaque retour à la ligne)
 const AB = Object.assign({ titre: '📡 SIGNAL DE DÉTRESSE CAPTÉ', texte: "Place à l'épreuve de la balise !", voix: '' }, C.alerteBalise || {});
 const VIC = Object.assign({ titre: "🥂 Place à l'apéro !", message: "Vous avez réussi les copains… maintenant, place à l'apéro !" }, C.victoire || {});
 /* ---------------- état ---------------- */
@@ -296,7 +297,7 @@ function intro() {
   W.say(INTRO.replace(/\n+/g, ' '));
   (function step() {
     if (my !== typing) return;
-    if (i < INTRO.length) { el.textContent += INTRO[i++]; setTimeout(step, INTRO[i - 1] === '\n' ? 260 : 38); }
+    if (i < INTRO.length) { el.textContent += INTRO[i++]; setTimeout(step, INTRO[i - 1] === '\n' ? TYPE_NL_MS : TYPE_MS); }
     else W.$('#b-go').classList.remove('hidden');
   })();
 }
