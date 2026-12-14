@@ -3,7 +3,7 @@
 <style>
 @page{size:A4;margin:12mm}
 body{font-family:"Segoe UI",Arial,sans-serif;margin:0;background:#ccc;color:#111}
-.page{width:186mm;min-height:270mm;margin:10px auto;background:#fff;padding:12mm;page-break-after:always;box-shadow:0 0 15px rgba(0,0,0,.2);position:relative}
+.page{width:186mm;min-height:270mm;margin:10px auto;background:#fff;padding:12mm;page-break-after:always;box-shadow:0 0 15px rgba(0,0,0,.2);position:relative;box-sizing:content-box}
 h1{margin:0 0 4mm}
 .tag{font:700 9pt sans-serif;letter-spacing:.2em;color:#999;text-transform:uppercase}
 .morse{display:grid;grid-template-columns:repeat(3,1fr);gap:2mm 8mm;font:16pt Georgia,serif;margin-top:6mm}
@@ -24,6 +24,20 @@ h1{margin:0 0 4mm}
 table.sol{width:100%;border-collapse:collapse;font-size:10.5pt}
 table.sol td,table.sol th{border:1px solid #999;padding:2mm;vertical-align:top;text-align:left}
 table.sol th{background:#eee}
+.steps{font-size:11.5pt;line-height:1.6;margin:0;padding-left:6mm}
+.steps li{margin-bottom:1.5mm}
+.warn{border-left:4px solid #c62828;background:#fdecea;padding:3mm 4mm;font-size:11pt;margin:4mm 0}
+/* Parchemin « Pas si blanche » : bords vieillis, centre très clair pour que l'encre ressorte */
+.parch{-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:Georgia,"Times New Roman",serif;color:#3b2a18;
+background:radial-gradient(ellipse at 50% 55%,#fffdf6 0%,#fcf6e6 55%,#f0e0bc 85%,#dcc394 100%)}
+.parch .frame{position:absolute;inset:7mm;border:1.5px solid rgba(110,75,35,.45);border-radius:3mm;pointer-events:none}
+.parch .frame::after{content:'';position:absolute;inset:2mm;border:.6px solid rgba(110,75,35,.3);border-radius:2mm}
+.rebus{display:flex;align-items:center;justify-content:center;gap:16mm;margin:10mm 0 6mm}
+.rebus .six{font:700 64pt Georgia,serif;line-height:1;color:#3b2a18}
+.rebus .pastille{width:24mm;height:24mm;border-radius:50%;background:#fff;border:1.2mm solid #3b2a18;box-shadow:inset 0 -2mm 4mm rgba(0,0,0,.08)}
+.poem{font:italic 14.5pt/1.75 Georgia,serif;text-align:center;margin:0 auto;max-width:150mm}
+.orn{text-align:center;font-size:16pt;letter-spacing:6mm;color:rgba(110,75,35,.6);margin:5mm 0}
+.sig2{position:absolute;right:20mm;bottom:16mm;font:italic 11pt Georgia,serif;color:rgba(80,55,25,.7)}
 @media print{body{background:none}.page{margin:0;box-shadow:none}}
 </style></head><body>
 
@@ -47,24 +61,65 @@ table.sol th{background:#eee}
   <table class="sol" id="pano"></table>
 </div>
 
-<!-- 3. Miroir -->
+<!-- 3. Préparation MJ -->
 <div class="page">
-  <div class="tag">Pour le Maître du jeu · Préparation de la salle de bain</div>
-  <h1>Le miroir embué</h1>
-  <ol style="font-size:12pt;line-height:1.7">
-    <li>Nettoyez le miroir et séchez-le complètement.</li>
-    <li>Mettez une goutte de <b>savon liquide</b> ou de <b>liquide vaisselle</b> au bout du doigt (ou d'un coton-tige).</li>
-    <li>Écrivez en grand (10 à 15 cm), puis essuyez <b>très légèrement</b> avec un chiffon sec jusqu'à ce que ce soit invisible.</li>
-    <li>Testez : faites couler la douche chaude 2-3 minutes porte fermée → le texte apparaît en clair dans la buée.</li>
-    <li>Ne laissez personne se doucher avant le jeu… 😉 (ou réécrivez juste avant).</li>
+  <div class="tag">Pour le Maître du jeu · Glacier 2 – « Pas si blanche »</div>
+  <h1>Le parchemin à l'encre invisible</h1>
+  <p style="font-size:11.5pt">Les joueurs trouvent un <b>parchemin</b> (page suivante) avec un titre en rébus — 👣 <b>pas</b> · <b>6</b> · ⚪ <b>blanche</b> —
+  et un poème. La grande zone vide sous le poème cache <b>❄ E</b>, écrit au <b>jus de citron</b>. Les joueurs ne doivent jamais lire le mot « citron » :
+  c'est au poème et aux indices de les mener vers la chaleur.</p>
+  <h3 style="margin:5mm 0 2mm">Préparation (la veille si possible)</h3>
+  <ol class="steps">
+    <li>Imprimez le parchemin (page suivante) en <b>couleur</b>, sur <b>papier blanc fin</b> (80 g). Le centre de la page reste très clair : c'est là que l'encre ressortira.</li>
+    <li>Pressez un demi-citron dans un petit verre (une pincée de sucre rend le brunissement plus net).</li>
+    <li>Avec un <b>coton-tige bien imbibé</b>, écrivez dans la zone vide sous le poème, en traits épais et en grand (10 à 15 cm de haut) :</li>
   </ol>
-  <p style="font-size:12pt">À écrire sur le miroir :</p>
-  <div class="cut"><div class="big">❄ E</div>
-  <div style="text-align:center;font-size:14pt;margin-top:4mm">+ un petit dessin de balcon (rambarde) avec une flèche</div></div>
-  <p class="tag">Alternative sans miroir : encre invisible (jus de citron sur papier, révélée au sèche-cheveux).</p>
+  <div class="cut" style="margin:3mm 0 3mm 6mm"><div class="big">❄ E</div>
+    <div style="text-align:center;font-size:13pt;margin-top:3mm">+ dessous : un petit balcon (rambarde) et une flèche →</div></div>
+  <ol class="steps" start="4">
+    <li>Repassez une 2e couche sur les mêmes traits après 5 minutes.</li>
+    <li>Laissez sécher <b>complètement</b> à plat (30 min à 1 h). Rien ne doit se voir.</li>
+    <li><b>Testez</b> sur un brouillon et préparez <b>2 parchemins</b> (un de secours).</li>
+    <li>Pour vieillir le papier, froissez légèrement les bords seulement. <b>Pas de thé</b> sur la zone écrite : il masquerait la révélation.</li>
+  </ol>
+  <h3 style="margin:5mm 0 2mm">Révélation pendant le jeu</h3>
+  <ul class="steps">
+    <li><b>Sèche-cheveux</b> (laissé dans la salle de bain) : au plus chaud, à 3-5 cm, en balayant. Compter 2 à 3 minutes.</li>
+    <li><b>Fer à repasser</b> (30 s) : position coton, sans vapeur, sur un torchon — seulement si vous êtes à côté.</li>
+  </ul>
+  <div class="warn">⚠ <b>Pas de bougie ni de flamme</b> : le papier peut s'enflammer. Retirez briquets et allumettes de la zone de jeu.
+  Si une équipe part chercher une flamme, orientez-la vers le sèche-cheveux (message radio depuis la télécommande).</div>
+  <p class="tag" style="margin-top:4mm">Où le cacher : dans l'enveloppe Glacier, roulé et noué d'une ficelle, ou glissé dans le carnet.</p>
 </div>
 
-<!-- 4. Panneaux -->
+<!-- 4. Le parchemin -->
+<div class="page parch">
+  <div class="frame"></div>
+  <div class="rebus" aria-label="Pas si blanche">
+    <svg viewBox="0 0 60 100" style="height:30mm" aria-label="empreinte de pas">
+      <g fill="#3b2a18">
+        <path d="M30 34c11 0 17 9 17 22 0 11-3 17-4 26-1 9-6 15-13 15s-12-6-12-14c0-7 3-12 2-20-1-10-2-29 10-29z"/>
+        <ellipse cx="17" cy="21" rx="6.5" ry="8"/><ellipse cx="29" cy="13" rx="5" ry="6.3"/>
+        <ellipse cx="39" cy="12.5" rx="4.2" ry="5.3"/><ellipse cx="47.5" cy="16" rx="3.6" ry="4.5"/><ellipse cx="53.5" cy="22.5" rx="3" ry="3.8"/>
+      </g>
+    </svg>
+    <div class="six">6</div>
+    <div class="pastille"></div>
+  </div>
+  <div class="orn">❦ ❦ ❦</div>
+  <div class="poem">
+    Je suis un parchemin qui semble sans histoire,<br>
+    Mais je garde en mon sein les secrets de mémoire.<br>
+    Deux forts caractères attendent leur destin,<br>
+    Ils sommeillent en silence au creux de ce vélin.<br>
+    Cherchez donc le pouvoir qui saura les montrer,<br>
+    Quel élément secret pourra les révéler ?
+  </div>
+  <div class="orn">❦</div>
+  <div class="sig2">— A. A.</div>
+</div>
+
+<!-- 5. Panneaux -->
 <div class="page">
   <div class="sign"><div class="tag">Enveloppe Équipe Glacier</div><h2>❄ ÉQUIPE GLACIER</h2>
     <p>Le carnet du Professeur et ses photos de sommets.<br>Scannez le QR code « Carnet » pour donner votre réponse.</p></div>
@@ -78,14 +133,14 @@ table.sol th{background:#eee}
     <p>Fermé par un cadenas à 3 chiffres.<br>« La lumière connaît le code. »</p></div>
 </div>
 
-<!-- 5. Fiche MJ -->
+<!-- 6. Fiche MJ -->
 <div class="page">
   <div class="tag" style="color:#b00">Confidentiel · Maître du jeu</div>
   <h1>Fiche solutions (configuration par défaut)</h1>
   <table class="sol">
     <tr><th>Étape</th><th>Solution</th><th>Récompense</th></tr>
-    <tr><td>Glacier 1 – Carnet</td><td>Ordre chrono : Crête de la Taillante, Pic des Heuvières, Aiguille de Chambeyron, La Mortice, Eyssina, Tête de Paneyron → <b>CHALET</b></td><td>Piste vers le miroir</td></tr>
-    <tr><td>Glacier 2 – Miroir</td><td>Douche chaude → <b>❄ E</b></td><td>Symbole + initiale du mot de passe</td></tr>
+    <tr><td>Glacier 1 – Carnet</td><td>Ordre chrono : Crête de la Taillante, Pic des Heuvières, Aiguille de Chambeyron, La Mortice, Eyssina, Tête de Paneyron → <b>CHALET</b></td><td>Note : un parchemin « pas si blanc » dort dans les affaires</td></tr>
+    <tr><td>Glacier 2 – Parchemin</td><td>Rébus 👣 6 ⚪ = « Pas si blanche » + poème → chauffer au sèche-cheveux → <b>❄ E</b> + flèche balcon</td><td>Symbole + initiale du mot de passe</td></tr>
     <tr><td>Glacier 3 – Balcon</td><td>QR <b>Flocon</b> + seule fleur en E de l'herbier : <b>EDELWEISS</b> (4 leurres : −1 min chacun)</td><td><b>Fragment 1 = 38</b> (3 100 m)</td></tr>
     <tr><td>Sommet 1 – Morse</td><td id="smorse"></td><td>Ouvre la boîte : boussole + carte</td></tr>
     <tr><td>Sommet 2 – Boussole</td><td id="sbous"></td><td>Altitude refuge 2 140 m, formule ÷ 20</td></tr>
@@ -103,7 +158,6 @@ const DEF = { morse: { message: "CODE 417" }, boussole: { cap: 162, tolerance: 1
     { nom: "Tête de l'Eyssina", cap: 162, cible: true }, { nom: "Pic de Chabrières", cap: 260 }, { nom: "Pic de Rochebrune", cap: 345 }] };
 const C = Object.assign({}, DEF, window.CONFIG || {}), M = { A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.', G: '--.', H: '....', I: '..', J: '.---', K: '-.-', L: '.-..', M: '--', N: '-.', O: '---', P: '.--.', Q: '--.-', R: '.-.', S: '...', T: '-', U: '..-', V: '...-', W: '.--', X: '-..-', Y: '-.--', Z: '--..', 0: '-----', 1: '.----', 2: '..---', 3: '...--', 4: '....-', 5: '.....', 6: '-....', 7: '--...', 8: '---..', 9: '----.' };
 const order = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('');
-// chaque point / trait est un élément séparé : les traits ne peuvent plus se coller
 document.getElementById('morse').innerHTML = order.map(k => `<div><b>${k}</b><span class="sig">${[...M[k]].map(c => c === '.' ? '<i class="dot"></i>' : '<i class="dash"></i>').join('')}</span></div>`).join('');
 let s = '<circle r="160" fill="none" stroke="#5a4630" stroke-width="2"/><circle r="110" fill="none" stroke="#5a4630" stroke-dasharray="3 5"/>';
 for (let a = 0; a < 360; a += 10) { const r1 = a % 90 ? 152 : 140, x = Math.sin(a * Math.PI / 180), y = -Math.cos(a * Math.PI / 180); s += `<line x1="${x * r1}" y1="${y * r1}" x2="${x * 160}" y2="${y * 160}" stroke="#5a4630"/>`; }
