@@ -88,7 +88,8 @@
       let wait = 2000;
       while (queue.length) {
         try {
-          const r = await fetch(url, { method: 'POST', body: JSON.stringify(queue[0]) });
+          // envoi en GET (/publish?message=…) : le POST est bloqué sur certains PC (« Failed to fetch »)
+          const r = await fetch(url + '/publish?message=' + encodeURIComponent(JSON.stringify(queue[0])), { cache: 'no-store' });
           if (r.status === 429) { console.warn('[WHITEOUT] ntfy : trop de requêtes (429)'); wait = Math.max(wait, 30000); throw new Error(429); }
           if (!r.ok) throw new Error(r.status);
           queue.shift(); wait = 2000; if (es && es.readyState === 1) setStatus('ok');
@@ -112,18 +113,20 @@
       }
       return ev;
     }
-    let retry = 2000, retryT = null;
+    let retry = 2000, retryT = null, lastSse = 0;
     function connect() {
       clearTimeout(retryT);
       if (es) { try { es.close(); } catch (_) { } }
       es = new EventSource(url + '/sse');
       es.onopen = () => { retry = 2000; setStatus('ok'); };
+      es.addEventListener('keepalive', () => { lastSse = Date.now(); });
       es.onerror = () => {
         // Si le navigateur abandonne (erreur HTTP, ex. 429), on relance nous-mêmes la connexion
         if (es.readyState === 2) { setStatus('erreur'); retryT = setTimeout(connect, retry); retry = Math.min(retry * 2, 60000); }
         else setStatus('reconnexion');
       };
       es.onmessage = e => {
+        lastSse = Date.now();
         try { const m = JSON.parse(e.data); if (m.id) since = m.id; if (m.event === 'message' && m.message) deliver(JSON.parse(m.message)); } catch (_) { }
       };
     }
@@ -131,7 +134,9 @@
     // on va chercher les nouveaux messages toutes les 5 s.
     let since = Math.floor(Date.now() / 1000), polling = false;
     async function poll() {
-      if (polling || !es || es.readyState === 1) return; polling = true;
+      if (polling || !es) return;
+      if (es.readyState === 1 && Date.now() - lastSse < 70000) return;   // flux continu sain : inutile d'interroger
+      polling = true;
       try {
         const r = await fetch(url + '/json?poll=1&since=' + encodeURIComponent(since), { cache: 'no-store' });
         if (r.ok) {
