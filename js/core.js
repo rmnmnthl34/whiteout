@@ -89,10 +89,11 @@
       while (queue.length) {
         try {
           const r = await fetch(url, { method: 'POST', body: JSON.stringify(queue[0]) });
+          if (r.status === 429) { console.warn('[WHITEOUT] ntfy : trop de requêtes (429)'); wait = Math.max(wait, 30000); throw new Error(429); }
           if (!r.ok) throw new Error(r.status);
-          queue.shift(); setStatus('ok'); wait = 2000;
+          queue.shift(); wait = 2000; if (es && es.readyState === 1) setStatus('ok');
         } catch (e) {
-          setStatus('erreur'); await new Promise(r => setTimeout(r, wait)); wait = Math.min(wait * 1.5, 15000);
+          setStatus('erreur'); await new Promise(r => setTimeout(r, wait)); wait = Math.min(wait * 1.5, 60000);
         }
       }
       flushing = false;
@@ -104,19 +105,33 @@
       });
       seen.add(ev.id);
       if (bc) bc.postMessage(ev);
-      if (mode === 'ntfy') { queue.push(ev); flush(); }
+      if (mode === 'ntfy') {
+        if (type === 'etat') { for (let i = queue.length - 1; i > 0; i--) if (queue[i].type === 'etat') queue.splice(i, 1); }   // seul le dernier état compte
+        if (queue.length > 40) queue.splice(1, queue.length - 40);
+        queue.push(ev); flush();
+      }
       return ev;
     }
+    let retry = 2000, retryT = null;
+    function connect() {
+      clearTimeout(retryT);
+      if (es) { try { es.close(); } catch (_) { } }
+      es = new EventSource(url + '/sse');
+      es.onopen = () => { retry = 2000; setStatus('ok'); };
+      es.onerror = () => {
+        // Si le navigateur abandonne (erreur HTTP, ex. 429), on relance nous-mêmes la connexion
+        if (es.readyState === 2) { setStatus('erreur'); retryT = setTimeout(connect, retry); retry = Math.min(retry * 2, 60000); }
+        else setStatus('reconnexion');
+      };
+      es.onmessage = e => {
+        try { const m = JSON.parse(e.data); if (m.event === 'message' && m.message) deliver(JSON.parse(m.message)); } catch (_) { }
+      };
+    }
+    window.addEventListener('online', () => { if (es) connect(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && es && es.readyState === 2) connect(); });
     function listen(cb) {
       listeners.push(cb);
-      if (mode === 'ntfy' && !es && window.EventSource) {
-        es = new EventSource(url + '/sse');
-        es.onopen = () => setStatus('ok');
-        es.onerror = () => setStatus('reconnexion');
-        es.onmessage = e => {
-          try { const m = JSON.parse(e.data); if (m.event === 'message' && m.message) deliver(JSON.parse(m.message)); } catch (_) { }
-        };
-      }
+      if (mode === 'ntfy' && !es && window.EventSource) connect();
     }
     if (mode !== 'ntfy') setTimeout(() => setStatus(mode === 'local' ? 'local' : 'off'), 0);
     return { send, listen, mode, url };
