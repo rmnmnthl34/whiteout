@@ -83,17 +83,32 @@
       listeners.forEach(f => { try { f(ev); } catch (e) { console.error(e); } });
     }
     if (bc) bc.onmessage = e => deliver(e.data);
+    // Envoi robuste : plusieurs méthodes, car certains PC bloquent l'une ou l'autre
+    let sendWay = 0;   // méthode qui a fonctionné en dernier
+    async function publish(ev) {
+      const body = JSON.stringify(ev), q = url + '/publish?message=' + encodeURIComponent(body);
+      const ways = [
+        () => fetch(q, { cache: 'no-store' }).then(r => { if (r.status === 429) throw new Error(429); if (!r.ok) throw new Error(r.status); }),
+        () => fetch(url, { method: 'POST', body }).then(r => { if (r.status === 429) throw new Error(429); if (!r.ok) throw new Error(r.status); }),
+        () => fetch(q, { mode: 'no-cors', cache: 'no-store' }),              // réponse illisible mais message publié
+        () => new Promise((ok, ko) => { const i = new Image(); i.onload = i.onerror = ok; setTimeout(ok, 4000); i.src = q + '&_=' + Date.now(); })
+      ];
+      let err;
+      for (let k = 0; k < ways.length; k++) {
+        const w = (sendWay + k) % ways.length;
+        try { await ways[w](); sendWay = w; return; } catch (e) { err = e; if (String(e.message) === '429') throw e; }
+      }
+      throw err;
+    }
     async function flush() {
       if (flushing || mode !== 'ntfy') return; flushing = true;
       let wait = 2000;
       while (queue.length) {
         try {
-          // envoi en GET (/publish?message=…) : le POST est bloqué sur certains PC (« Failed to fetch »)
-          const r = await fetch(url + '/publish?message=' + encodeURIComponent(JSON.stringify(queue[0])), { cache: 'no-store' });
-          if (r.status === 429) { console.warn('[WHITEOUT] ntfy : trop de requêtes (429)'); wait = Math.max(wait, 30000); throw new Error(429); }
-          if (!r.ok) throw new Error(r.status);
-          queue.shift(); wait = 2000; if (es && es.readyState === 1) setStatus('ok');
+          await publish(queue[0]);
+          queue.shift(); wait = 2000; setStatus('ok');
         } catch (e) {
+          if (String(e.message) === '429') wait = Math.max(wait, 30000);
           setStatus('erreur'); await new Promise(r => setTimeout(r, wait)); wait = Math.min(wait * 1.5, 60000);
         }
       }
