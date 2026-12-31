@@ -462,6 +462,16 @@ function reset(noConfirm) {
   ['ov-hint', 'win', 'lose', 'ov-intro', 'ov-balise', 'ov-voix'].forEach(closeOv); openOv('ov-wait');
   W.send('nouvelle_partie', { partie: st.partie });  // les téléphones et la balise effacent leurs réponses
   pub();
+  toast('🔄 Réinitialisation en cours…', 4000);
+  setTimeout(viderFirebase, 2500);                     // laisse le temps aux téléphones de recevoir « nouvelle partie »
+}
+/* Vide l'historique des messages dans Firebase puis recharge proprement la télé */
+function viderFirebase() {
+  const S = C.sync || {};
+  const fin = () => location.reload();
+  if (S.mode !== 'firebase' || !S.serveur || !S.canal) return fin();
+  fetch(S.serveur.replace(/\/+$/, '') + '/whiteout/' + encodeURIComponent(S.canal) + '.json', { method: 'DELETE' })
+    .catch(() => { }).finally(() => setTimeout(fin, 500));
 }
 /* ---------------- clavier ---------------- */
 document.addEventListener('keydown', e => {
