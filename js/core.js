@@ -124,9 +124,27 @@
         else setStatus('reconnexion');
       };
       es.onmessage = e => {
-        try { const m = JSON.parse(e.data); if (m.event === 'message' && m.message) deliver(JSON.parse(m.message)); } catch (_) { }
+        try { const m = JSON.parse(e.data); if (m.id) since = m.id; if (m.event === 'message' && m.message) deliver(JSON.parse(m.message)); } catch (_) { }
       };
     }
+    // Secours : si la connexion continue (SSE) est coupée (antivirus, VPN, proxy...),
+    // on va chercher les nouveaux messages toutes les 5 s.
+    let since = Math.floor(Date.now() / 1000), polling = false;
+    async function poll() {
+      if (polling || !es || es.readyState === 1) return; polling = true;
+      try {
+        const r = await fetch(url + '/json?poll=1&since=' + encodeURIComponent(since), { cache: 'no-store' });
+        if (r.ok) {
+          setStatus('ok');
+          (await r.text()).split('\n').forEach(l => {
+            if (!l.trim()) return;
+            try { const m = JSON.parse(l); if (m.id) since = m.id; if (m.event === 'message' && m.message) deliver(JSON.parse(m.message)); } catch (_) { }
+          });
+        }
+      } catch (_) { }
+      polling = false;
+    }
+    if (mode === 'ntfy') setInterval(poll, 5000);
     window.addEventListener('online', () => { if (es) connect(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && es && es.readyState === 2) connect(); });
     function listen(cb) {
