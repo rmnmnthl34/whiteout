@@ -6,7 +6,7 @@ button{font-size:1.1rem;padding:12px 16px;margin:6px 0;width:100%;border-radius:
 .ok{color:#5be38f}.ko{color:#ff6b6b}</style></head><body>
 <h2>📡 Diagnostic synchro WHITEOUT</h2>
 <p>Appareil : <b id="dev"></b><br>Canal : <b id="can"></b></p>
-<button id="b1">1 · Envoyer un message (comme le jeu)</button>
+<button id="b1">1 · Tester les 4 façons d'envoyer</button>
 <button id="b2">2 · Lire les messages reçus</button>
 <button id="b3">3 · Écouter en continu (30 s)</button>
 <div id="log"></div>
@@ -15,11 +15,16 @@ const C=window.CONFIG.sync, url=C.serveur.replace(/\/$/,'')+'/'+encodeURICompone
 const dev=(navigator.userAgent.match(/iPhone|Android|Windows|Mac/)||['?'])[0];
 document.getElementById('dev').textContent=dev;document.getElementById('can').textContent=C.canal;
 const L=(m,c)=>{const d=document.createElement('div');d.className=c||'';d.textContent=new Date().toLocaleTimeString('fr-FR')+'  '+m;log.prepend(d)};
-b1.onclick=async()=>{try{const r=await fetch(url,{method:'POST',body:JSON.stringify({type:'diag',de:dev,id:'d'+Date.now()})});
- const t=await r.text();L('ENVOI → HTTP '+r.status+' '+t.slice(0,150),r.ok?'ok':'ko')}catch(e){L('ENVOI → ÉCHEC : '+e,'ko')}};
+b1.onclick=async()=>{const mk=m=>JSON.stringify({type:'diag',methode:m,de:dev,id:m+Date.now()}),q=m=>url+'/publish?message='+encodeURIComponent(mk(m));
+ const T=async(n,f)=>{try{const r=await f();L(n+' → '+(r&&r.status!==undefined?'HTTP '+r.status+(r.type==='opaque'?' (opaque)':''):'ok'),'ok')}catch(e){L(n+' → ÉCHEC : '+e,'ko')}};
+ await T('A · GET',()=>fetch(q('A'),{cache:'no-store'}));
+ await T('B · POST',()=>fetch(url,{method:'POST',body:mk('B')}));
+ await T('C · GET no-cors',()=>fetch(q('C'),{mode:'no-cors',cache:'no-store'}));
+ await T('D · image',()=>new Promise(ok=>{const i=new Image();i.onload=i.onerror=()=>ok();i.src=q('D')}));
+ L('→ Appuyez maintenant sur 2 pour voir lesquels sont arrivés');};
 b2.onclick=async()=>{try{const r=await fetch(url+'/json?poll=1&since=1h',{cache:'no-store'});const t=await r.text();
  const n=t.trim()?t.trim().split('\n').length:0;L('LECTURE → HTTP '+r.status+' · '+n+' message(s)',r.ok?'ok':'ko');
- t.trim().split('\n').slice(-6).forEach(l=>{try{const m=JSON.parse(l);L('   · '+(m.message||m.event).slice(0,90))}catch(_){}})}catch(e){L('LECTURE → ÉCHEC : '+e,'ko')}};
+ t.trim().split('\n').slice(-6).forEach(l=>{try{const m=JSON.parse(l);L('   · '+(m.message||m.event).slice(0,90)+(m.time?'':''))}catch(_){}})}catch(e){L('LECTURE → ÉCHEC : '+e,'ko')}};
 b3.onclick=()=>{const es=new EventSource(url+'/sse');L('ÉCOUTE → connexion…');
  es.onopen=()=>L('ÉCOUTE → ouverte','ok');es.onerror=()=>L('ÉCOUTE → erreur (état '+es.readyState+')','ko');
  es.onmessage=e=>{try{L('ÉCOUTE → reçu : '+JSON.parse(e.data).message.slice(0,80),'ok')}catch(_){}};
