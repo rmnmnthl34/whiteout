@@ -66,50 +66,36 @@
     return b64e(p.map((x, i) => x ^ k[i]));
   }
 
-  /* ---------- Synchronisation (ntfy.sh / local) ---------- */
+  /* ---------- Synchronisation (Firebase Realtime Database / local) ---------- */
   const Sync = (function () {
     const cfg = C.sync || {};
-    const mode = cfg.mode || 'ntfy';
-    const url = (cfg.serveur || 'https://ntfy.sh').replace(/\/$/, '') + '/' + encodeURIComponent(cfg.canal || 'whiteout-test');
+    const mode = cfg.mode || 'firebase';
+    const NET = mode === 'firebase';
+    const base = (cfg.serveur || '').replace(/\/$/, '') + '/whiteout/' + encodeURIComponent(cfg.canal || 'test');
+    const url = base + '.json';
     const seen = new Set(), listeners = [], queue = [];
-    let bc = null, es = null, flushing = false;
+    let bc = null, es = null, flushing = false, lastKey = null, lastSse = 0, retry = 2000, retryT = null, polling = false;
     try { bc = new BroadcastChannel('whiteout-' + (cfg.canal || '')); } catch (e) { }
-    function setStatus(s) {
-      document.querySelectorAll('.sync-dot').forEach(d => { d.dataset.s = s; d.title = 'Synchro : ' + s; });
-    }
+    function setStatus(s) { document.querySelectorAll('.sync-dot').forEach(d => { d.dataset.s = s; d.title = 'Synchro : ' + s; }); }
     function deliver(ev) {
-      if (!ev || !ev.id || seen.has(ev.id)) return;
+      if (!ev || typeof ev !== 'object' || !ev.id || seen.has(ev.id)) return;
       seen.add(ev.id);
       listeners.forEach(f => { try { f(ev); } catch (e) { console.error(e); } });
     }
     if (bc) bc.onmessage = e => deliver(e.data);
-    // Envoi robuste : plusieurs méthodes, car certains PC bloquent l'une ou l'autre
-    let sendWay = 0;   // méthode qui a fonctionné en dernier
-    async function publish(ev) {
-      const body = JSON.stringify(ev), q = url + '/publish?message=' + encodeURIComponent(body);
-      const ways = [
-        () => fetch(q, { cache: 'no-store' }).then(r => { if (r.status === 429) throw new Error(429); if (!r.ok) throw new Error(r.status); }),
-        () => fetch(url, { method: 'POST', body }).then(r => { if (r.status === 429) throw new Error(429); if (!r.ok) throw new Error(r.status); }),
-        () => fetch(q, { mode: 'no-cors', cache: 'no-store' }),              // réponse illisible mais message publié
-        () => new Promise((ok, ko) => { const i = new Image(); i.onload = i.onerror = ok; setTimeout(ok, 4000); i.src = q + '&_=' + Date.now(); })
-      ];
-      let err;
-      for (let k = 0; k < ways.length; k++) {
-        const w = (sendWay + k) % ways.length;
-        try { await ways[w](); sendWay = w; return; } catch (e) { err = e; if (String(e.message) === '429') throw e; }
-      }
-      throw err;
-    }
+    const q = s => encodeURIComponent('"' + s + '"');
+    /* --- envoi --- */
     async function flush() {
-      if (flushing || mode !== 'ntfy') return; flushing = true;
+      if (flushing || !NET) return; flushing = true;
       let wait = 2000;
       while (queue.length) {
         try {
-          await publish(queue[0]);
+          const r = await fetch(url, { method: 'POST', body: JSON.stringify(queue[0]) });
+          if (!r.ok) throw new Error(r.status);
           queue.shift(); wait = 2000; setStatus('ok');
         } catch (e) {
-          if (String(e.message) === '429') wait = Math.max(wait, 30000);
-          setStatus('erreur'); await new Promise(r => setTimeout(r, wait)); wait = Math.min(wait * 1.5, 60000);
+          console.warn('[WHITEOUT] envoi impossible', e);
+          setStatus('erreur'); await new Promise(r => setTimeout(r, wait)); wait = Math.min(wait * 1.5, 30000);
         }
       }
       flushing = false;
@@ -121,60 +107,69 @@
       });
       seen.add(ev.id);
       if (bc) bc.postMessage(ev);
-      if (mode === 'ntfy') {
-        if (type === 'etat') { for (let i = queue.length - 1; i > 0; i--) if (queue[i].type === 'etat') queue.splice(i, 1); }   // seul le dernier état compte
+      if (NET) {
+        if (type === 'etat') { for (let i = queue.length - 1; i > 0; i--) if (queue[i].type === 'etat') queue.splice(i, 1); }
         if (queue.length > 40) queue.splice(1, queue.length - 40);
         queue.push(ev); flush();
       }
       return ev;
     }
-    let retry = 2000, retryT = null, lastSse = 0;
+    /* --- réception en continu (flux Firebase) --- */
     function connect() {
       clearTimeout(retryT);
       if (es) { try { es.close(); } catch (_) { } }
-      es = new EventSource(url + '/sse');
+      let first = true;
+      es = new EventSource(url + '?orderBy=' + q('$key') + '&limitToLast=1');
       es.onopen = () => { retry = 2000; setStatus('ok'); };
-      es.addEventListener('keepalive', () => { lastSse = Date.now(); });
+      es.addEventListener('keep-alive', () => { lastSse = Date.now(); });
+      const onData = e => {
+        lastSse = Date.now(); setStatus('ok');
+        let m; try { m = JSON.parse(e.data); } catch (_) { return; }
+        if (!m || m.data == null) { first = false; return; }
+        if (m.path === '/') {                       // instantané : on le note sans le rejouer
+          Object.keys(m.data).sort().forEach(k => { if (!lastKey || k > lastKey) lastKey = k; if (first) { const v = m.data[k]; if (v && v.id) seen.add(v.id); } else deliver(m.data[k]); });
+          first = false; return;
+        }
+        const k = m.path.replace(/^\//, '').split('/')[0];
+        if (k && (!lastKey || k > lastKey)) lastKey = k;
+        first = false; deliver(m.data);
+      };
+      es.addEventListener('put', onData); es.addEventListener('patch', onData);
+      es.addEventListener('cancel', () => setStatus('erreur'));
       es.onerror = () => {
-        // Si le navigateur abandonne (erreur HTTP, ex. 429), on relance nous-mêmes la connexion
         if (es.readyState === 2) { setStatus('erreur'); retryT = setTimeout(connect, retry); retry = Math.min(retry * 2, 60000); }
         else setStatus('reconnexion');
       };
-      es.onmessage = e => {
-        lastSse = Date.now();
-        try { const m = JSON.parse(e.data); if (m.id) since = m.id; if (m.event === 'message' && m.message) deliver(JSON.parse(m.message)); } catch (_) { }
-      };
     }
-    // Secours : si la connexion continue (SSE) est coupée (antivirus, VPN, proxy...),
-    // on va chercher les nouveaux messages toutes les 5 s.
-    let since = Math.floor(Date.now() / 1000), polling = false;
+    /* --- secours : interrogation toutes les 5 s si le flux ne donne pas signe de vie --- */
     async function poll() {
       if (polling || !es) return;
-      if (es.readyState === 1 && Date.now() - lastSse < 70000) return;   // flux continu sain : inutile d'interroger
+      if (es.readyState === 1 && Date.now() - lastSse < 70000) return;
       polling = true;
       try {
-        const r = await fetch(url + '/json?poll=1&since=' + encodeURIComponent(since), { cache: 'no-store' });
+        const qs = lastKey ? '?orderBy=' + q('$key') + '&startAt=' + q(lastKey) : '?orderBy=' + q('$key') + '&limitToLast=1';
+        const r = await fetch(url + qs, { cache: 'no-store' });
         if (r.ok) {
           setStatus('ok');
-          (await r.text()).split('\n').forEach(l => {
-            if (!l.trim()) return;
-            try { const m = JSON.parse(l); if (m.id) since = m.id; if (m.event === 'message' && m.message) deliver(JSON.parse(m.message)); } catch (_) { }
-          });
+          const d = await r.json() || {}, init = !lastKey;
+          Object.keys(d).sort().forEach(k => { if (!lastKey || k > lastKey) lastKey = k; const v = d[k]; if (init) { if (v && v.id) seen.add(v.id); } else deliver(v); });
         }
       } catch (_) { }
       polling = false;
     }
-    if (mode === 'ntfy') setInterval(poll, 5000);
+    if (NET) setInterval(poll, 5000);
     window.addEventListener('online', () => { if (es) connect(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && es && es.readyState === 2) connect(); });
     function listen(cb) {
       listeners.push(cb);
-      if (mode === 'ntfy' && !es && window.EventSource) connect();
+      if (NET && !es && window.EventSource) connect();
     }
-    if (mode !== 'ntfy') setTimeout(() => setStatus(mode === 'local' ? 'local' : 'off'), 0);
-    return { send, listen, mode, url };
+    /* --- ménage : efface les anciens messages (appelé à la réinitialisation) --- */
+    function purge() { if (NET) return fetch(url, { method: 'DELETE' }).catch(() => { }); }
+    if (!NET) setTimeout(() => setStatus(mode === 'local' ? 'local' : 'off'), 0);
+    if (NET && !cfg.serveur) console.error('[WHITEOUT] config.js : renseignez sync.serveur (adresse Firebase)');
+    return { send, listen, purge, mode, url };
   })();
-
   /* ---------- Audio & voix ---------- */
   let actx = null;
   function audio() { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); return actx; }
@@ -199,6 +194,7 @@
   function voix() { const name = store.get('voix', ''); return voixFr().find(v => v.name === name) || voixFr()[0] || null; }
   function choisirVoix(name) { store.set('voix', name || ''); }
   function purger(exceptions = []) {
+
     const prefix = 'wo:' + C.sync.canal + ':';
     try { Object.keys(localStorage).filter(k => k.startsWith(prefix) && !exceptions.includes(k.slice(prefix.length)) && k !== prefix + 'voix').forEach(k => localStorage.removeItem(k)); } catch(e) {}
   }
@@ -272,7 +268,7 @@
     if (!document.querySelector('.sync-dot') && !document.body.classList.contains('print')) {
       const d = document.createElement('i'); d.className = 'sync-dot corner'; document.body.appendChild(d);
     }
-    document.querySelectorAll('.sync-dot').forEach(d => d.dataset.s = Sync.mode === 'ntfy' ? 'attente' : (Sync.mode === 'local' ? 'local' : 'off'));
+    document.querySelectorAll('.sync-dot').forEach(d => d.dataset.s = Sync.mode === 'firebase' ? 'attente' : (Sync.mode === 'local' ? 'local' : 'off'));
   });
 
   const MORSE = {
